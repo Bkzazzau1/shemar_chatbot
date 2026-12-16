@@ -1,0 +1,243 @@
+// The shop's home page and product view: pieces hang on a gold rail, and selecting one
+// brings it forward with its details.
+import { motion } from "framer-motion";
+import { ArrowLeft, ArrowRight, Minus, Plus, Search, Star } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+// Line drawings used until a product has its own photo, one per kind of piece.
+const DRAWINGS = {
+  gown: <>
+    <path d="M70 18 L90 30 Q100 40 110 30 L130 18 L139 62 Q121 92 125 122 L172 280 Q100 298 28 280 L75 122 Q79 92 61 62 Z" />
+    <path className="detail" d="M75 122 Q100 132 125 122 M100 132 L96 286" />
+  </>,
+  abaya: <>
+    <path d="M80 18 Q100 34 120 18 L187 112 L166 132 L139 98 L151 286 L49 286 L61 98 L34 132 L13 112 Z" />
+    <path className="detail" d="M100 30 L100 286 M80 18 Q100 46 120 18" />
+  </>,
+  kaftan: <>
+    <path d="M78 18 Q100 36 122 18 L192 70 L182 152 L151 142 L157 286 L43 286 L49 142 L18 152 L8 70 Z" />
+    <path className="detail" d="M100 30 L100 96 M88 60 H112 M88 74 H112 M43 250 H157" />
+  </>,
+  blazer: <>
+    <path d="M74 18 L100 62 L126 18 L161 40 L187 152 L161 160 L151 92 L151 236 L49 236 L49 92 L39 160 L13 152 L39 40 Z" />
+    <path className="detail" d="M74 18 L100 118 L126 18 M100 118 L100 236 M108 150 h.1 M108 180 h.1 M62 190 H86 M114 190 H138" />
+  </>,
+  scarf: <>
+    <path d="M66 30 L110 20 L134 268 L96 282 Z" />
+    <path className="detail" d="M101 281 v13 M110 278 v13 M119 275 v13 M128 271 v13" />
+    <path d="M90 20 L136 34 L120 214 L80 200 Z" />
+    <path className="detail" d="M86 202 v12 M95 205 v12 M104 208 v12 M113 211 v12 M94 44 L130 55" />
+  </>,
+  bag: <>
+    <path className="detail" d="M64 124 Q100 14 136 124" />
+    <path d="M38 124 L162 124 L178 262 Q100 276 22 262 Z" />
+    <path className="detail" d="M34 160 Q100 176 166 160 M94 168 h12 v22 h-12 Z" />
+  </>,
+  heels: <>
+    <path d="M16 238 Q62 220 98 176 Q124 140 170 118 L182 136 Q154 172 154 204 L160 276 L148 276 L134 208 Q100 246 58 256 L18 258 Z" />
+    <path className="detail" d="M98 176 Q128 178 154 204" />
+  </>,
+  jewelry: <>
+    <path className="detail" d="M36 40 Q100 250 164 40" />
+    <path className="detail" d="M52 44 Q100 200 148 44" />
+    <path d="M100 170 L120 196 L100 232 L80 196 Z" />
+    <path className="detail" d="M80 196 H120 M100 170 V232" />
+  </>,
+};
+const DRAWING_FOR = {
+  "fashion dress": "gown", gowns: "gown", abaya: "abaya", kaftan: "kaftan", "corporate wear": "blazer",
+  scarf: "scarf", bags: "bag", shoes: "heels", accessories: "jewelry",
+};
+
+// A product as it appears on the rail and in the product view: its photo, or a drawing.
+export function Piece({ product, eager = false }) {
+  if (product.image) {
+    return <img className="shemar-piece-photo" src={product.image} alt="" loading={eager ? "eager" : "lazy"} draggable={false} />;
+  }
+  return <svg className="shemar-piece-drawing" viewBox="0 0 200 300" aria-hidden="true">
+    {DRAWINGS[DRAWING_FOR[product.category.toLowerCase()] || "gown"]}
+  </svg>;
+}
+
+function Hook() {
+  return <svg className="shemar-hook" viewBox="0 0 48 46" aria-hidden="true">
+    <path d="M24 30 V16 Q24 9 30 7 Q35 5 33 1.5 Q30 -1 26 2" />
+    <path d="M24 30 L3 43 H45 Z" />
+  </svg>;
+}
+
+function Hung({ product, hook = true }) {
+  return <a href={`#product-${product.id}`} className="shemar-hung" aria-label={`${product.name}, ${product.price}`}>
+    {hook && <Hook />}
+    <span className="shemar-piece"><Piece product={product} /></span>
+    <span className="mt-3 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#EDE6D6]">{product.name}</span>
+    <span className="mt-1 block text-xs text-[#D4AF37]">
+      {product.price}{product.in_stock === false && <span className="text-neutral-500"> · Out of stock</span>}
+    </span>
+  </a>;
+}
+
+export function Home({ products, onTryChatbot }) {
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("All");
+  const scroller = useRef(null);
+  const categories = useMemo(() => ["All", ...new Set(products.map((p) => p.category))], [products]);
+  const shown = products.filter((p) =>
+    (category === "All" || p.category === category) &&
+    `${p.name} ${p.category}`.toLowerCase().includes(query.trim().toLowerCase())
+  );
+  const slide = (direction) => scroller.current?.scrollBy({ left: direction * scroller.current.clientWidth * 0.7, behavior: "smooth" });
+
+  return <>
+    <section id="home" className="shemar-hero px-5 text-center">
+      <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-[#D4AF37]">Shemar Collection</p>
+        <h2 className="shemar-display mx-auto mt-6 max-w-4xl text-5xl font-medium leading-[1.05] text-[#FBF5E9] sm:text-7xl lg:text-8xl">
+          A little luxury.<br /><span className="text-[#D4AF37]">Every day.</span>
+        </h2>
+        <p className="mx-auto mt-6 max-w-md text-sm leading-7 text-neutral-400">
+          A thoughtfully curated collection of women's fashion.
+        </p>
+        <div className="mt-9 flex flex-wrap items-center justify-center gap-6 text-xs font-semibold uppercase tracking-[0.2em]">
+          <a href="#products" className="border-b border-[#D4AF37] pb-1 text-[#D4AF37] transition hover:text-[#F0D681]">View the collection</a>
+          <button type="button" onClick={onTryChatbot} className="border-b border-transparent pb-1 uppercase tracking-[0.2em] text-neutral-300 transition hover:border-neutral-300">Chat with us</button>
+        </div>
+      </motion.div>
+    </section>
+
+    <section id="products" className="pb-24 pt-4">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-5 px-5 sm:px-8">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-[#D4AF37]">The Collection</p>
+          <p className="mt-2 text-xs text-neutral-500">{shown.length} {shown.length === 1 ? "piece" : "pieces"} · Select a piece to view it</p>
+        </div>
+        <label className="flex items-center gap-2 border-b border-white/20 pb-1.5 text-neutral-400 focus-within:border-[#D4AF37]">
+          <Search size={14} />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-label="Search products"
+            className="w-36 bg-transparent text-xs text-white outline-none placeholder:text-neutral-500" />
+        </label>
+      </div>
+      <div className="shemar-filters mx-auto mt-6 flex max-w-7xl gap-6 overflow-x-auto px-5 pb-2 sm:px-8">
+        {categories.map((name) => <button key={name} type="button" onClick={() => setCategory(name)} aria-pressed={category === name}
+          className={`shrink-0 border-b pb-1 text-[11px] font-semibold uppercase tracking-[0.18em] transition ${category === name ? "border-[#D4AF37] text-[#D4AF37]" : "border-transparent text-neutral-500 hover:text-neutral-200"}`}>
+          {name === "All" ? "All pieces" : name}
+        </button>)}
+      </div>
+
+      <div className="relative mt-12">
+        <div ref={scroller} className="shemar-rail-scroller">
+          <div className="shemar-rail-track">
+            <span className="shemar-rail-bar" aria-hidden="true" />
+            {shown.map((product, index) => <motion.div key={product.id} className="shemar-rail-slot"
+              initial={{ opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: Math.min(index, 8) * 0.06 }}>
+              <Hung product={product} />
+            </motion.div>)}
+          </div>
+        </div>
+        {shown.length > 3 && <>
+          <button type="button" aria-label="Slide the rail left" onClick={() => slide(-1)} className="shemar-rail-arrow shemar-rail-slide left-3 sm:left-6"><ArrowLeft size={16} /></button>
+          <button type="button" aria-label="Slide the rail right" onClick={() => slide(1)} className="shemar-rail-arrow shemar-rail-slide right-3 sm:right-6"><ArrowRight size={16} /></button>
+        </>}
+        {!shown.length && <p className="mt-10 text-center text-sm text-neutral-500">No pieces match. Try another search or category.</p>}
+      </div>
+    </section>
+
+    <section className="border-t border-white/10 px-5 py-14 sm:px-8">
+      <div className="mx-auto grid max-w-5xl gap-10 text-center md:grid-cols-3">
+        {[
+          ["Nationwide Delivery", "Fast delivery support across major Nigerian cities."],
+          ["Secure Payment", "Supports transfer, card payment and confirmed checkout."],
+          ["Easy Return Support", "Ask us about returns and exchanges at any time."],
+        ].map(([title, text]) => <div key={title}>
+          <h3 className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#D4AF37]">{title}</h3>
+          <p className="mt-3 text-sm leading-6 text-neutral-400">{text}</p>
+        </div>)}
+      </div>
+    </section>
+  </>;
+}
+
+export function ProductView({ products, productId, onAddToCart, onTryChatbot }) {
+  const index = products.findIndex((p) => String(p.id) === String(productId));
+  const product = products[index];
+  const [quantity, setQuantity] = useState(1);
+  const previous = products[(index - 1 + products.length) % products.length];
+  const next = products[(index + 1) % products.length];
+
+  useEffect(() => { setQuantity(1); window.scrollTo(0, 0); }, [productId]);
+  useEffect(() => {
+    if (!product) return undefined;
+    const onKey = (event) => {
+      if (event.target.closest?.("input, textarea")) return;
+      if (event.key === "ArrowLeft") window.location.hash = `#product-${previous.id}`;
+      if (event.key === "ArrowRight") window.location.hash = `#product-${next.id}`;
+      if (event.key === "Escape") window.location.hash = "#products";
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [product, previous, next]);
+
+  if (!product) {
+    return <section className="flex min-h-[70vh] flex-col items-center justify-center px-5 text-center">
+      <p className="text-sm text-neutral-400">This piece is no longer in the collection.</p>
+      <a href="#products" className="mt-5 border-b border-[#D4AF37] pb-1 text-xs font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">Back to the collection</a>
+    </section>;
+  }
+  const soldOut = product.in_stock === false;
+  const others = products.filter((p) => p.id !== product.id);
+  const suggestions = [...others.filter((p) => p.category === product.category), ...others.filter((p) => p.category !== product.category)].slice(0, 4);
+
+  return <>
+    <section className="relative px-5 pb-16 pt-8 sm:px-8">
+      <a href="#products" className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-400 transition hover:text-[#D4AF37]">
+        <ArrowLeft size={14} /> The collection
+      </a>
+      <a href={`#product-${previous.id}`} aria-label={`Previous piece: ${previous.name}`} className="shemar-rail-arrow shemar-view-arrow left-3 sm:left-6"><ArrowLeft size={16} /></a>
+      <a href={`#product-${next.id}`} aria-label={`Next piece: ${next.name}`} className="shemar-rail-arrow shemar-view-arrow right-3 sm:right-6"><ArrowRight size={16} /></a>
+
+      <div className="mx-auto mt-4 grid max-w-6xl items-center gap-10 lg:grid-cols-[1fr_minmax(300px,440px)_1fr]">
+        <motion.div key={`about-${product.id}`} className="order-2 lg:order-1" initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.15 }}>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-[#D4AF37]">{product.category}</p>
+          <h2 className="shemar-display mt-3 text-4xl font-medium leading-tight text-[#FBF5E9] sm:text-5xl">{product.name}</h2>
+          <ul className="mt-6 space-y-2 text-sm leading-6 text-neutral-400">
+            <li>Shemar Collection</li>
+            {product.rating != null && <li className="flex items-center gap-1.5"><Star size={13} className="fill-[#D4AF37] text-[#D4AF37]" /> {product.rating} rating</li>}
+            <li>{soldOut ? "Currently out of stock" : "In stock"}</li>
+            <li>Delivery fee confirmed after you order</li>
+          </ul>
+        </motion.div>
+
+        <motion.div key={`piece-${product.id}`} className="shemar-stage order-1 lg:order-2"
+          initial={{ opacity: 0, scale: 0.86, y: -24 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}>
+          <Hook />
+          <span className="shemar-piece"><Piece product={product} eager /></span>
+          <span className="shemar-tag" aria-hidden="true">{product.price}</span>
+        </motion.div>
+
+        <motion.div key={`buy-${product.id}`} className="order-3" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.15 }}>
+          <p className="text-3xl font-semibold text-[#D4AF37]">{product.price}</p>
+          {!product.image && <p className="mt-2 text-[11px] uppercase tracking-[0.2em] text-neutral-500">Photo coming soon</p>}
+          <div className="mt-6 flex items-center gap-3">
+            <span className="text-xs uppercase tracking-[0.2em] text-neutral-500">Quantity</span>
+            <button type="button" aria-label="One less" disabled={quantity <= 1} onClick={() => setQuantity((q) => q - 1)} className="rounded-full border border-white/20 p-2 disabled:opacity-40"><Minus size={13} /></button>
+            <span className="w-6 text-center text-sm" aria-live="polite">{quantity}</span>
+            <button type="button" aria-label="One more" disabled={quantity >= 20} onClick={() => setQuantity((q) => q + 1)} className="rounded-full border border-white/20 p-2 disabled:opacity-40"><Plus size={13} /></button>
+          </div>
+          <button type="button" disabled={soldOut} onClick={() => onAddToCart(product, quantity)}
+            className="mt-6 w-full bg-[#D4AF37] px-6 py-4 text-xs font-bold uppercase tracking-[0.22em] text-black transition hover:bg-[#F0D681] disabled:opacity-50">
+            {soldOut ? "Out of stock" : "Add to cart"}
+          </button>
+          <a href="#checkout" className="mt-3 block w-full border border-white/25 px-6 py-4 text-center text-xs font-semibold uppercase tracking-[0.22em] text-neutral-200 transition hover:border-[#D4AF37] hover:text-[#D4AF37]">View cart</a>
+          <button type="button" onClick={onTryChatbot} className="mt-5 text-xs text-neutral-400 underline underline-offset-4 hover:text-[#D4AF37]">Ask about this piece</button>
+        </motion.div>
+      </div>
+    </section>
+
+    {suggestions.length > 0 && <section className="border-t border-white/10 px-5 py-14 sm:px-8">
+      <p className="mx-auto max-w-6xl text-[11px] font-semibold uppercase tracking-[0.35em] text-[#D4AF37]">You may also like</p>
+      <div className="mx-auto mt-8 grid max-w-6xl grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4">
+        {suggestions.map((item) => <Hung key={item.id} product={item} hook={false} />)}
+      </div>
+    </section>}
+  </>;
+}

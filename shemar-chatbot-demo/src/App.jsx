@@ -27,6 +27,7 @@ import handbagImage from "./assets/product-handbag.png";
 import heelsImage from "./assets/product-heels.png";
 import Admin from "./Admin.jsx";
 import Checkout from "./Checkout.jsx";
+import { Home, ProductView } from "./Storefront.jsx";
 import { api, chatSessionId, formatNaira } from "./api.js";
 import { answerCustomer } from "./chatEngine.js";
 import { knowledgeBase } from "./knowledgeBase.js";
@@ -40,14 +41,6 @@ function Button({ children, className = "", size, variant, ...props }) {
       {children}
     </button>
   );
-}
-
-function Card({ children, className = "" }) {
-  return <div className={className}>{children}</div>;
-}
-
-function CardContent({ children, className = "" }) {
-  return <div className={className}>{children}</div>;
 }
 
 // Shown until the server's catalogue loads, and if it cannot be reached.
@@ -149,27 +142,20 @@ function Header({ cartCount, page, onTryChatbot }) {
           </div>
         </div>
 
-        <nav className="hidden items-center gap-7 text-sm font-medium text-neutral-300 md:flex">
+        <nav className="hidden items-center gap-8 text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-300 md:flex">
           <a href="#home" className="hover:text-[#D4AF37]">
             Home
           </a>
           <a href="#products" className="hover:text-[#D4AF37]">
-            Products
+            Collection
           </a>
-          <button type="button" onClick={onTryChatbot} className="hover:text-[#D4AF37]">
+          <button type="button" onClick={onTryChatbot} className="uppercase tracking-[0.2em] hover:text-[#D4AF37]">
             Support
           </button>
           <a href="#admin" className={page === "admin" ? "text-[#D4AF37]" : "hover:text-[#D4AF37]"}>
             Admin
           </a>
         </nav>
-
-        <Button
-          onClick={() => { if (page !== "store") window.location.hash = "#products"; else document.querySelector("#products")?.scrollIntoView({ behavior: "smooth" }); }}
-          className="hidden items-center gap-2 rounded-full bg-[#D4AF37] px-5 text-black shadow-lg shadow-[#D4AF37]/10 transition hover:bg-[#f0cc5a] md:inline-flex"
-        >
-          <ShoppingCart size={17} /> Shop Premium
-        </Button>
 
         <a href="#checkout" aria-label={`Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
           className="ml-auto flex shrink-0 items-center gap-2 rounded-full border border-[#D4AF37]/40 px-3 py-2.5 text-sm font-semibold text-[#D4AF37] transition hover:bg-[#D4AF37]/10 sm:px-4 md:ml-0">
@@ -188,7 +174,7 @@ function Header({ cartCount, page, onTryChatbot }) {
         <div className="border-t border-[#D4AF37]/20 bg-black px-4 py-4 md:hidden">
           <div className="flex flex-col gap-3 text-sm font-medium text-neutral-300">
             <a href="#home" onClick={() => setOpen(false)}>Home</a>
-            <a href="#products" onClick={() => setOpen(false)}>Products</a>
+            <a href="#products" onClick={() => setOpen(false)}>Collection</a>
             <button type="button" className="text-left" onClick={() => { setOpen(false); onTryChatbot(); }}>Support</button>
             <a href="#checkout" onClick={() => setOpen(false)}>Cart</a>
             <a href="#admin" onClick={() => setOpen(false)}>Admin</a>
@@ -196,267 +182,6 @@ function Header({ cartCount, page, onTryChatbot }) {
         </div>
       )}
     </header>
-  );
-}
-
-function Hero({ products, onTryChatbot, onAddToCart }) {
-  return (
-    <section id="home" className="relative overflow-hidden bg-black text-white">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,#D4AF3725,transparent_35%),radial-gradient(circle_at_bottom_left,#ffffff12,transparent_35%)]" />
-      <div className="absolute left-0 top-0 h-full w-full bg-[linear-gradient(135deg,rgba(212,175,55,0.08),transparent,rgba(212,175,55,0.05))]" />
-
-      <div className="relative mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 md:grid-cols-2 md:items-center md:py-24">
-        <motion.div
-          initial={{ opacity: 0, y: 25 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-        >
-          <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-4 py-2 text-sm text-[#D4AF37]">
-            <Sparkles size={16} />
-            Customer Service Chatbot Demonstration
-          </p>
-
-          <h2 className="shemar-display max-w-2xl text-5xl font-medium leading-[1.08] tracking-tight text-[#FBF5E9] sm:text-6xl lg:text-7xl">
-            A little luxury. <span className="text-[#D4AF37]">Every day.</span>
-          </h2>
-
-          <p className="mt-6 max-w-xl text-base leading-8 text-neutral-300">
-            Explore a thoughtfully curated collection of women’s fashion. Browse the pieces you love and experience our interactive customer support demonstration for delivery, payments, returns and more.
-          </p>
-
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button
-              onClick={() => document.querySelector("#products")?.scrollIntoView()}
-              className="rounded-2xl bg-[#D4AF37] px-6 text-black shadow-lg shadow-[#D4AF37]/20 hover:bg-[#f0cc5a]"
-            >
-              Explore Collection
-            </Button>
-
-            <Button
-              onClick={onTryChatbot}
-              className="rounded-2xl border border-[#D4AF37]/40 bg-transparent px-6 text-[#D4AF37] hover:bg-[#D4AF37]/10"
-            >
-              Try Chatbot
-            </Button>
-          </div>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.6, delay: 0.1 }}
-        >
-          <Card className="rounded-[2rem] border border-[#D4AF37]/25 bg-white/5 p-4 shadow-2xl shadow-[#D4AF37]/10 backdrop-blur-xl">
-            <CardContent className="p-0">
-              <div className="rounded-[1.5rem] border border-[#D4AF37]/20 bg-gradient-to-br from-[#15110A] to-black p-5 text-white">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm text-[#D4AF37]">Featured Product</p>
-                    <h3 className="mt-1 text-2xl font-bold">
-                      Luxury Black Evening Dress
-                    </h3>
-                  </div>
-
-                  <div className="rounded-2xl border border-[#D4AF37]/30 bg-[#D4AF37]/10 p-3 text-[#D4AF37]">
-                    <Gem />
-                  </div>
-                </div>
-
-                <div className="mt-6 h-56 overflow-hidden rounded-[1.5rem] border border-[#D4AF37]/20 bg-black">
-                  <img
-                    src={dressImage}
-                    alt="Luxury Black Evening Dress"
-                    className="h-full w-full object-cover object-center"
-                  />
-                </div>
-
-                <div className="mt-5 flex items-center justify-between">
-                  <div>
-                    <p className="text-2xl font-black text-[#D4AF37]">
-                      ₦58,000
-                    </p>
-                    <p className="flex items-center gap-1 text-sm text-neutral-300">
-                      <Star
-                        size={15}
-                        className="fill-[#D4AF37] text-[#D4AF37]"
-                      />{" "}
-                      4.9 rating
-                    </p>
-                  </div>
-
-                  <Button
-                    onClick={() => onAddToCart(products[0])}
-                    className="rounded-2xl bg-[#D4AF37] text-black hover:bg-[#f0cc5a]"
-                  >
-                    Add to Cart
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-      </div>
-    </section>
-  );
-}
-
-function ServiceHighlights() {
-  const items = [
-    {
-      icon: Truck,
-      title: "Nationwide Delivery",
-      text: "Fast delivery support across major Nigerian cities.",
-    },
-    {
-      icon: ShieldCheck,
-      title: "Secure Payment",
-      text: "Supports transfer, card payment and confirmed checkout.",
-    },
-    {
-      icon: RotateCcw,
-      title: "Easy Return Support",
-      text: "Customers can ask about return and exchange policy.",
-    },
-  ];
-
-  return (
-    <section className="bg-[#070707] py-10">
-      <div className="mx-auto grid max-w-7xl gap-4 px-4 md:grid-cols-3">
-        {items.map((item) => (
-          <Card
-            key={item.title}
-            className="rounded-3xl border border-[#D4AF37]/20 bg-[#111111] shadow-lg shadow-black/40"
-          >
-            <CardContent className="flex gap-4 p-6">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#D4AF37] text-black">
-                <item.icon size={22} />
-              </div>
-              <div>
-                <h3 className="font-bold text-white">{item.title}</h3>
-                <p className="mt-1 text-sm leading-6 text-neutral-400">
-                  {item.text}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function Products({ products, onAddToCart }) {
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("All");
-  const categories = ["All", ...new Set(products.map((product) => product.category))];
-
-  const filtered = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    return products.filter((product) =>
-      (category === "All" || product.category === category) &&
-      `${product.name} ${product.category}`.toLowerCase().includes(term)
-    );
-  }, [query, category]);
-
-  return (
-    <section id="products" className="shemar-products relative overflow-hidden bg-[#080807] px-4 py-16 text-white sm:px-6 md:py-24">
-      <div className="pointer-events-none absolute left-[-10rem] top-32 h-96 w-96 rounded-full bg-[#D4AF37]/5 blur-[100px]" />
-      <div className="relative mx-auto max-w-7xl">
-        <div className="mb-9 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="shemar-eyebrow flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.28em] text-[#D4AF37]">
-              <span className="h-px w-8 bg-[#D4AF37]" /> Curated by Shemar
-            </p>
-            <h2 className="shemar-display mt-3 text-4xl font-semibold leading-tight text-[#F7F2E8] sm:text-5xl">
-              The Collection<span className="text-[#D4AF37]">.</span>
-            </h2>
-            <p className="mt-3 max-w-xl text-sm leading-7 text-[#A8A49B] sm:text-base">
-              Beautifully considered pieces for everyday elegance and unforgettable occasions.
-            </p>
-          </div>
-          <label className="flex w-full items-center gap-3 rounded-2xl border border-[#D4AF37]/25 bg-[#171613] px-4 py-3.5 text-[#D4AF37] shadow-lg shadow-black/20 focus-within:border-[#D4AF37]/70 lg:max-w-sm">
-            <Search size={18} aria-hidden="true" />
-            <input value={query} onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search the collection..." aria-label="Search products"
-              className="w-full bg-transparent text-sm text-white outline-none placeholder:text-[#928E85]" />
-            {query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search" className="text-[#BDB6A5] hover:text-white"><X size={16} /></button>}
-          </label>
-        </div>
-
-        <div className="shemar-filters mb-7 flex items-center gap-2 overflow-x-auto pb-3" role="group" aria-label="Product categories">
-          {categories.map((item) => (
-            <button key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)}
-              className={`whitespace-nowrap rounded-full border px-4 py-2 text-xs font-semibold transition sm:text-sm ${
-                category === item
-                  ? "border-[#D4AF37] bg-[#D4AF37] text-[#17130B] shadow-md shadow-[#D4AF37]/10"
-                  : "border-white/15 bg-white/[0.035] text-[#BBB5A9] hover:border-[#D4AF37]/50 hover:text-[#F5DF9B]"
-              }`}>
-              {item === "All" ? "All pieces" : item}
-            </button>
-          ))}
-        </div>
-        <div className="mb-5 flex items-center justify-between gap-3 border-b border-white/10 pb-4 text-xs text-[#A8A49B]">
-          <span>{filtered.length} {filtered.length === 1 ? "piece" : "pieces"} in view</span>
-          <span className="hidden sm:inline">The Shemar edit · Demonstration catalogue</span>
-        </div>
-
-        {filtered.length ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:gap-6">
-            {filtered.map((product, index) => (
-              <article key={product.id}
-                className="shemar-product-card group flex min-w-0 flex-col overflow-hidden rounded-[1.6rem] border border-[#E0C879]/15 bg-[#131210] transition-all duration-300 hover:-translate-y-1 hover:border-[#D4AF37]/55 hover:shadow-[0_25px_60px_-35px_rgba(212,175,55,.4)]">
-                <div className="shemar-product-image relative aspect-[5/4] overflow-hidden bg-[#211C17]">
-                  {product.image ? (
-                    <img src={product.image} alt={product.name} loading={index > 2 ? "lazy" : "eager"}
-                      className="h-full w-full object-cover object-center transition duration-700 group-hover:scale-[1.07]" />
-                  ) : (
-                    <div className="shemar-product-placeholder flex h-full flex-col items-center justify-center gap-3 px-6 text-center"
-                      aria-label={`Image not yet available for ${product.name}`}>
-                      <div className="flex h-16 w-16 items-center justify-center rounded-full border border-[#D4AF37]/30 bg-black/30 text-[#D4AF37]">
-                        <Gem size={26} strokeWidth={1.2} />
-                      </div>
-                      <span className="shemar-display text-2xl text-[#F4E7C9]">{product.category}</span>
-                      <span className="text-[10px] uppercase tracking-[.25em] text-[#BEAA7A]">Photo coming soon</span>
-                    </div>
-                  )}
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
-                  <span className="absolute left-4 top-4 rounded-full border border-white/20 bg-black/65 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-[#F7E7B8] backdrop-blur-sm">
-                    {product.category}
-                  </span>
-                </div>
-                <div className="flex flex-1 flex-col p-5 sm:p-6">
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="shemar-display text-[1.45rem] font-semibold leading-snug text-[#F6F2EA] sm:text-[1.65rem]">{product.name}</h3>
-                    <span className="mt-1 flex shrink-0 items-center gap-1 text-xs text-[#D7C18A]" title="Sample catalogue rating">
-                      <Star size={13} fill="currentColor" />{product.rating}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-xs text-[#9E998F]">Shemar Collection · Fashion edit</p>
-                  <div className="mt-auto flex items-center justify-between gap-3 border-t border-[#D4AF37]/15 pt-4" style={{ marginTop: "1.6rem" }}>
-                    <div>
-                      <p className="text-[10px] uppercase tracking-[.16em] text-[#9E998F]">Price</p>
-                      <p className="mt-0.5 text-xl font-bold tracking-tight text-[#F1D37E]">{product.price}</p>
-                    </div>
-                    <button type="button" onClick={() => onAddToCart(product)} disabled={product.in_stock === false}
-                      aria-label={product.in_stock === false ? `${product.name} is out of stock` : `Add ${product.name} to cart`}
-                      className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#D4AF37] px-4 py-3 text-xs font-semibold text-[#18130A] shadow-lg shadow-black/20 transition hover:bg-[#F0D681] active:scale-95 sm:px-5 sm:text-sm">
-                      <ShoppingBag size={16} /> {product.in_stock === false ? "Out of stock" : "Add to cart"}
-                    </button>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-3 rounded-[1.5rem] border border-dashed border-[#D4AF37]/25 bg-[#14120F] px-6 py-16 text-center">
-            <Search size={30} className="text-[#D4AF37]" />
-            <h3 className="shemar-display text-2xl text-white">No matching pieces</h3>
-            <p className="text-sm text-[#AFA99E]">Try another search or browse the full collection.</p>
-            <button type="button" onClick={() => { setQuery(""); setCategory("All"); }} className="mt-2 rounded-full border border-[#D4AF37]/40 px-5 py-2 text-sm text-[#F3D579] hover:bg-[#D4AF37]/10">View all pieces</button>
-          </div>
-        )}
-      </div>
-    </section>
   );
 }
 
@@ -809,44 +534,6 @@ function ChatbotWidget({ open, setOpen, faqs, products }) {
   );
 }
 
-function HowItWorks() {
-  const steps = [
-    { title: "Customer Question", text: "The customer enters a support request.", icon: MessageCircle },
-    { title: "Text Processing", text: "The message is normalized for analysis.", icon: BrainCircuit },
-    { title: "Intent Detection", text: "The demo identifies the closest customer-service intent.", icon: Search },
-    { title: "Knowledge Matching", text: "The intent is matched with the prepared knowledge base.", icon: LayoutDashboard },
-    { title: "Helpful Response", text: "A suitable customer-service answer is displayed.", icon: Bot },
-  ];
-
-  return (
-    <section id="how-it-works" className="border-y border-[#D4AF37]/15 bg-black px-4 py-16 text-white">
-      <div className="mx-auto max-w-7xl">
-        <div className="mx-auto mb-10 max-w-2xl text-center">
-          <p className="text-sm font-semibold uppercase tracking-wider text-[#D4AF37]">System Process</p>
-          <h2 className="mt-2 text-3xl font-black md:text-4xl">How the chatbot works</h2>
-          <p className="mt-4 leading-7 text-neutral-400">
-            The demonstration follows a transparent, keyword-based customer support workflow from question to response.
-          </p>
-        </div>
-        <div className="grid gap-4 md:grid-cols-5">
-          {steps.map((step, index) => (
-            <div key={step.title} className="relative rounded-3xl border border-[#D4AF37]/20 bg-[#111111] p-5">
-              <div className="mb-4 flex items-center justify-between">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#D4AF37] text-black">
-                  <step.icon size={20} />
-                </div>
-                <span className="text-2xl font-black text-[#D4AF37]/30">0{index + 1}</span>
-              </div>
-              <h3 className="font-bold">{step.title}</h3>
-              <p className="mt-2 text-sm leading-6 text-neutral-400">{step.text}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 export default function ShemarCollectionChatbotDemo() {
   // Cart: product id -> quantity, kept in this browser between visits.
   const [cart, setCart] = useState(() => {
@@ -867,8 +554,12 @@ export default function ShemarCollectionChatbotDemo() {
     () => new URLSearchParams(window.location.search).get("reference") || ""
   );
   const pageFromAddress = () => (
-    window.location.hash === "#admin" ? "admin" : window.location.hash === "#checkout" ? "checkout" : "store"
+    window.location.hash === "#admin" ? "admin"
+      : window.location.hash === "#checkout" ? "checkout"
+        : window.location.hash.startsWith("#product-") ? "product" : "store"
   );
+  const productFromAddress = () => window.location.hash.replace("#product-", "");
+  const [productId, setProductId] = useState(productFromAddress);
   const [chatOpen, setChatOpen] = useState(false);
   const [cartNotice, setCartNotice] = useState("");
   const [faqs, setFaqs] = useState(knowledgeBase);
@@ -885,7 +576,7 @@ export default function ShemarCollectionChatbotDemo() {
   useEffect(() => { loadFaqs(); loadProducts(); }, []);
   const [page, setPage] = useState(() => (paymentReference ? "checkout" : pageFromAddress()));
   useEffect(() => {
-    const onHashChange = () => setPage(pageFromAddress());
+    const onHashChange = () => { setPage(pageFromAddress()); setProductId(productFromAddress()); };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
@@ -895,9 +586,9 @@ export default function ShemarCollectionChatbotDemo() {
     if (target) target.scrollIntoView();
     else window.scrollTo(0, 0);
   }, [page]);
-  const addToCart = (product) => {
+  const addToCart = (product, quantity = 1) => {
     if (product.in_stock === false) return;
-    setQuantity(product.id, (cart[product.id] || 0) + 1);
+    setQuantity(product.id, (cart[product.id] || 0) + quantity);
     setCartNotice(`${product.name} added to cart`);
     window.setTimeout(() => setCartNotice(""), 2200);
   };
@@ -916,12 +607,11 @@ export default function ShemarCollectionChatbotDemo() {
             setPaymentReference("");
           }} />
       ) : (
-        <>
-          <Hero products={products} onTryChatbot={() => setChatOpen(true)} onAddToCart={addToCart} />
-          <ServiceHighlights />
-          <Products products={products} onAddToCart={addToCart} />
-          <HowItWorks />
-        </>
+        page === "product" ? (
+          <ProductView products={products} productId={productId} onAddToCart={addToCart} onTryChatbot={() => setChatOpen(true)} />
+        ) : (
+          <Home products={products} onTryChatbot={() => setChatOpen(true)} />
+        )
       )}
 
       <footer className="border-t border-[#D4AF37]/20 bg-black px-4 py-10 text-center text-sm text-neutral-500">

@@ -103,3 +103,117 @@ a, button, input, textarea, select { -webkit-tap-highlight-color: transparent; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Storefront: the rail and the pieces hanging on it */
+.shemar-hero {
+  min-height: min(62vh, 600px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse 60% 55% at 50% 42%, rgba(212,175,55,.09), transparent 70%);
+}
+.shemar-rail-scroller {
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  padding: 6px 0 26px;
+}
+.shemar-rail-scroller::-webkit-scrollbar { display: none; }
+.shemar-rail-track {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: clamp(6px, 1.6vw, 26px);
+  width: max-content;
+  min-width: 100%;
+  padding: 0 clamp(48px, 8vw, 130px);
+}
+.shemar-rail-bar {
+  position: absolute;
+  top: 0;
+  left: clamp(16px, 4vw, 70px);
+  right: clamp(16px, 4vw, 70px);
+  height: 5px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #f6e3a1, #d4af37 45%, #6f5a1c);
+  box-shadow: 0 10px 24px rgba(0,0,0,.7);
+}
+.shemar-rail-slot { scroll-snap-align: center; width: clamp(150px, 17vw, 215px); flex: none; }
+.shemar-hung {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  text-decoration: none;
+  transform-origin: 50% 0;
+  transition: transform .5s cubic-bezier(.2,.8,.2,1), opacity .35s ease;
+}
+.shemar-hook { width: 48px; height: 46px; margin-top: -1px; fill: none; stroke: #d4af37; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.shemar-piece { display: block; width: 100%; height: clamp(215px, 25vw, 320px); margin-top: -6px; }
+.shemar-piece-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Fades the photo's own backdrop into the page so the piece seems to hang freely. */
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 58%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 58%, transparent 100%);
+}
+.shemar-piece-drawing { width: 100%; height: 100%; filter: drop-shadow(0 18px 22px rgba(0,0,0,.75)); }
+.shemar-piece-drawing path { fill: #1c1811; stroke: #d4af37; stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
+.shemar-piece-drawing path.detail { fill: none; stroke-opacity: .55; }
+@media (hover: hover) {
+  .shemar-hung:hover, .shemar-hung:focus-visible { transform: translateY(8px) scale(1.07) rotate(-1.3deg); }
+  .shemar-rail-track:hover .shemar-rail-slot:not(:hover) .shemar-hung { opacity: .4; }
+  .shemar-hung:hover .shemar-piece-drawing path { fill: #262014; }
+}
+.shemar-rail-arrow {
+  position: absolute;
+  top: 42%;
+  display: flex;
+  height: 40px;
+  width: 40px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid rgba(212,175,55,.4);
+  background: rgba(8,8,7,.8);
+  color: #d4af37;
+  transition: background .2s ease, color .2s ease;
+}
+.shemar-rail-arrow:hover { background: #d4af37; color: #0b0a08; }
+.shemar-view-arrow { top: min(38vh, 330px); z-index: 2; }
+/* Phones slide the rail by touch. */
+@media (max-width: 640px) { .shemar-rail-slide { display: none; } }
+
+.shemar-stage { position: relative; display: flex; flex-direction: column; align-items: center; }
+.shemar-stage .shemar-piece { height: min(58vh, 540px); }
+.shemar-stage .shemar-hook { width: 62px; height: 60px; }
+.shemar-tag {
+  position: absolute;
+  top: 52px;
+  right: 2%;
+  padding: 26px 9px 10px;
+  border: 1px solid rgba(212,175,55,.55);
+  border-radius: 3px;
+  background: #14110b;
+  color: #d4af37;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  writing-mode: vertical-rl;
+  transform: rotate(7deg);
+  transform-origin: 50% 0;
+  animation: shemar-swing 4.5s ease-in-out infinite;
+}
+.shemar-tag::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  border: 1px solid #d4af37;
+}
+@keyframes shemar-swing { 0%, 100% { transform: rotate(7deg); } 50% { transform: rotate(2deg); } }
