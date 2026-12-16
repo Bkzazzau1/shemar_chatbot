@@ -21,6 +21,7 @@ Both run on one VPS behind nginx. Nothing is deployed from GitHub.
 
 The website falls back to its built-in FAQs and catalogue if the API cannot be reached.
 
+- **Order tracking.** The page at https://shemar.store/#track takes the order reference and the email used at checkout and shows the order's status, items and total. A wrong email gets the same reply as a wrong reference.
 - **Checkout.** The cart page at https://shemar.store/#checkout places the order. With Paystack on, it sends the customer to Paystack to pay and checks the payment when they return (`?reference=...`). With Paystack off, the order is saved as awaiting payment and the shop arranges payment with the customer. Delivery areas and their fees are set in the admin page's Delivery tab: the customer picks an area at checkout and its fee is added to the order total on the server. With no areas set, delivery is left out of the total.
 
 ## Run locally

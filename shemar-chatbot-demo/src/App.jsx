@@ -27,6 +27,7 @@ import handbagImage from "./assets/product-handbag.png";
 import heelsImage from "./assets/product-heels.png";
 import Admin from "./Admin.jsx";
 import Checkout from "./Checkout.jsx";
+import Track from "./Track.jsx";
 import { Home, ProductView } from "./Storefront.jsx";
 import { api, chatSessionId, formatNaira } from "./api.js";
 import { answerCustomer } from "./chatEngine.js";
@@ -152,6 +153,9 @@ function Header({ cartCount, page, onTryChatbot }) {
           <button type="button" onClick={onTryChatbot} className="uppercase tracking-[0.2em] hover:text-[#D4AF37]">
             Support
           </button>
+          <a href="#track" className={page === "track" ? "text-[#D4AF37]" : "hover:text-[#D4AF37]"}>
+            Track order
+          </a>
           <a href="#admin" className={page === "admin" ? "text-[#D4AF37]" : "hover:text-[#D4AF37]"}>
             Admin
           </a>
@@ -177,6 +181,7 @@ function Header({ cartCount, page, onTryChatbot }) {
             <a href="#products" onClick={() => setOpen(false)}>Collection</a>
             <button type="button" className="text-left" onClick={() => { setOpen(false); onTryChatbot(); }}>Support</button>
             <a href="#checkout" onClick={() => setOpen(false)}>Cart</a>
+            <a href="#track" onClick={() => setOpen(false)}>Track order</a>
             <a href="#admin" onClick={() => setOpen(false)}>Admin</a>
           </div>
         </div>
@@ -556,6 +561,7 @@ export default function ShemarCollectionChatbotDemo() {
   const pageFromAddress = () => (
     window.location.hash === "#admin" ? "admin"
       : window.location.hash === "#checkout" ? "checkout"
+        : window.location.hash === "#track" ? "track"
         : window.location.hash.startsWith("#product-") ? "product" : "store"
   );
   const productFromAddress = () => window.location.hash.replace("#product-", "");
@@ -598,6 +604,8 @@ export default function ShemarCollectionChatbotDemo() {
       <Header cartCount={cartCount} page={page} onTryChatbot={() => setChatOpen(true)} />
       {page === "admin" ? (
         <Admin onFaqsChanged={loadFaqs} onProductsChanged={loadProducts} />
+      ) : page === "track" ? (
+        <Track onTryChatbot={() => setChatOpen(true)} />
       ) : page === "checkout" ? (
         <Checkout products={products} cart={cart} setQuantity={setQuantity} clearCart={() => setCart({})}
           paymentReference={paymentReference}

@@ -201,7 +201,13 @@ def test_order_lookup_needs_the_matching_email(client):
 def test_admin_changes_order_status(client, admin):
     order(client)
     order_id = client.get("/admin/orders", headers=admin).json()[0]["id"]
-    assert client.patch(f"/admin/orders/{order_id}", json={"status": "shipped"}, headers=admin).json()["status"] == "shipped"
+    shipped = client.patch(f"/admin/orders/{order_id}", json={"status": "shipped"}, headers=admin).json()
+    assert shipped["status"] == "shipped" and shipped["paid_at"] is None  # Shipping is not proof of payment.
+    paid = client.patch(f"/admin/orders/{order_id}", json={"status": "paid"}, headers=admin).json()
+    assert paid["paid_at"]
+    again = client.patch(f"/admin/orders/{order_id}", json={"status": "delivered"}, headers=admin).json()
+    # The test database drops the time zone when it reads a value back; the moment is the same.
+    assert again["paid_at"].rstrip("Z") == paid["paid_at"].rstrip("Z")
     assert client.patch(f"/admin/orders/{order_id}", json={"status": "lost"}, headers=admin).status_code == 422
 
 

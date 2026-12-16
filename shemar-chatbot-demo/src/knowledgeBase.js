@@ -75,7 +75,7 @@ export const knowledgeBase = [
     intent: "tracking",
     keywords: ["track", "tracking", "where", "status", "my order", "dispatch"],
     answer:
-      "Customers can track their orders by contacting support with their order number. The system can also provide order status updates when tracking is enabled.",
+      "Open Track order in the menu at the top of the site, then enter your order reference (it starts with SHM-) and the email you used at checkout to see your order's status. If you cannot find your reference, use Request human support here and leave your phone number.",
   },
   {
     intent: "size_guide",

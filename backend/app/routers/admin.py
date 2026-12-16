@@ -1,5 +1,6 @@
 """Endpoints for the shop's administrator. Everything except login needs a token."""
 import secrets
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -259,6 +260,9 @@ def set_order_status(order_id: int, body: schemas.OrderStatusIn, db: Session = D
     if not row:
         raise HTTPException(404, "Order not found.")
     row.status = body.status
+    # Marking an order paid by hand (a bank transfer, cash) records when, as an online payment does.
+    if body.status == "paid" and not row.paid_at:
+        row.paid_at = datetime.now(timezone.utc)
     db.commit()
     return row
 

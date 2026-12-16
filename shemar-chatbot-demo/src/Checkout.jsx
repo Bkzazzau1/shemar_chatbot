@@ -43,6 +43,7 @@ function OrderPanel({ order, payments, paymentFailed, busy, onPay, onDismiss }) 
       {pending && payments && <button type="button" className={goldButton} disabled={busy} onClick={onPay}>
         {busy ? "Opening payment…" : paymentFailed ? "Try payment again" : "Pay now"}
       </button>}
+      <a href="#track" className="rounded-full border border-white/25 px-6 py-3 text-sm">Track this order</a>
       <a href="#products" className="rounded-full border border-white/25 px-6 py-3 text-sm">Continue shopping</a>
       {!pending && <button type="button" className="text-sm text-neutral-400 underline" onClick={onDismiss}>Hide this order</button>}
     </div>
