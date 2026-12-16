@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import gemini, mailer, paystack, schemas
 from ..config import get_settings
 from ..db import get_db
-from ..models import AdminUser, Conversation, Escalation, Faq, Feedback, Order, Product
+from ..models import AdminUser, Conversation, DeliveryZone, Escalation, Faq, Feedback, Order, Product
 from ..security import hash_password, limiter, make_token, require_admin, verify_password
 
 router = APIRouter(prefix="/admin")
@@ -167,6 +167,44 @@ def update_product(product_id: int, body: schemas.ProductIn, db: Session = Depen
         setattr(row, field, value)
     db.commit()
     return row
+
+
+# Delivery areas and fees
+
+def check_zone_name_free(db: Session, name: str, own_id: int | None) -> None:
+    other = db.scalar(select(DeliveryZone).where(func.lower(DeliveryZone.name) == name.lower()))
+    if other and other.id != own_id:
+        raise HTTPException(409, "That delivery area already exists.")
+
+
+@secured.post("/delivery-zones", response_model=schemas.DeliveryZoneOut, status_code=201)
+def create_delivery_zone(body: schemas.DeliveryZoneIn, db: Session = Depends(get_db)):
+    check_zone_name_free(db, body.name, None)
+    last = db.scalar(select(func.max(DeliveryZone.position)))
+    row = DeliveryZone(position=(last if last is not None else -1) + 1, **body.model_dump())
+    db.add(row)
+    db.commit()
+    return row
+
+
+@secured.put("/delivery-zones/{zone_id}", response_model=schemas.DeliveryZoneOut)
+def update_delivery_zone(zone_id: int, body: schemas.DeliveryZoneIn, db: Session = Depends(get_db)):
+    row = db.get(DeliveryZone, zone_id)
+    if not row:
+        raise HTTPException(404, "Delivery area not found.")
+    check_zone_name_free(db, body.name, row.id)
+    row.name, row.fee_kobo = body.name, body.fee_kobo
+    db.commit()
+    return row
+
+
+@secured.delete("/delivery-zones/{zone_id}", status_code=204)
+def delete_delivery_zone(zone_id: int, db: Session = Depends(get_db)):
+    row = db.get(DeliveryZone, zone_id)
+    if not row:
+        raise HTTPException(404, "Delivery area not found.")
+    db.delete(row)
+    db.commit()
 
 
 # Product photos

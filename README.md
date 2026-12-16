@@ -21,7 +21,7 @@ Both run on one VPS behind nginx. Nothing is deployed from GitHub.
 
 The website falls back to its built-in FAQs and catalogue if the API cannot be reached.
 
-- **Checkout.** The cart page at https://shemar.store/#checkout places the order. With Paystack on, it sends the customer to Paystack to pay and checks the payment when they return (`?reference=...`). With Paystack off, the order is saved as awaiting payment and the shop arranges payment with the customer. Delivery fees are not part of the order total.
+- **Checkout.** The cart page at https://shemar.store/#checkout places the order. With Paystack on, it sends the customer to Paystack to pay and checks the payment when they return (`?reference=...`). With Paystack off, the order is saved as awaiting payment and the shop arranges payment with the customer. Delivery areas and their fees are set in the admin page's Delivery tab: the customer picks an area at checkout and its fee is added to the order total on the server. With no areas set, delivery is left out of the total.
 
 ## Run locally
 
@@ -60,4 +60,4 @@ cd shemar-chatbot-demo && npm test                # chatbot matching
 - **Server files:** `backend/deploy/shemar-api.service` and `backend/deploy/nginx-shemar.conf`.
 - **Paystack webhook URL:** `https://api.shemar.store/payments/paystack/webhook`.
 
-New tables are created when the service starts. A change to an existing table needs a manual `ALTER TABLE`; there is no migration tool yet.
+New tables are created when the service starts. A new column on an existing table is added at startup if it is listed in `ADDED_COLUMNS` in `backend/app/main.py`; there is no migration tool beyond that.

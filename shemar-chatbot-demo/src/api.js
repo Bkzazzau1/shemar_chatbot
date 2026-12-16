@@ -54,6 +54,7 @@ export const api = {
   escalate: (body) => request("/escalations", { method: "POST", body }),
 
   config: () => request("/config"),
+  deliveryZones: () => request("/delivery-zones"),
   createOrder: (body) => request("/orders", { method: "POST", body }),
   getOrder: (reference, email) =>
     request(`/orders/${encodeURIComponent(reference)}?email=${encodeURIComponent(email)}`),
@@ -72,6 +73,9 @@ export const api = {
     request(`/admin/escalations/${id}`, { method: "PATCH", token, body: { status } }),
   saveProduct: (token, id, body) =>
     request(id ? `/admin/products/${id}` : "/admin/products", { method: id ? "PUT" : "POST", token, body }),
+  saveDeliveryZone: (token, id, body) =>
+    request(id ? `/admin/delivery-zones/${id}` : "/admin/delivery-zones", { method: id ? "PUT" : "POST", token, body }),
+  deleteDeliveryZone: (token, id) => request(`/admin/delivery-zones/${id}`, { method: "DELETE", token }),
   uploadPhoto: (token, file) => request("/admin/uploads", { method: "POST", token, file }),
   setOrderStatus: (token, id, status) =>
     request(`/admin/orders/${id}`, { method: "PATCH", token, body: { status } }),

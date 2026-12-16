@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from .. import mailer, paystack, schemas
 from ..db import get_db
-from ..models import Order, OrderItem, Payment, Product
+from ..models import DeliveryZone, Order, OrderItem, Payment, Product
 from ..security import limit
 
 router = APIRouter()
@@ -45,11 +45,18 @@ def create_order(body: schemas.OrderIn, background: BackgroundTasks, db: Session
         # Prices always come from the database, never from the browser.
         items.append(OrderItem(product_id=product.id, name=product.name,
                                unit_price_kobo=product.price_kobo, quantity=quantity))
+    zone = None
+    if db.scalar(select(DeliveryZone.id).limit(1)) is not None:
+        zone = db.get(DeliveryZone, body.delivery_zone_id) if body.delivery_zone_id is not None else None
+        if not zone:
+            raise HTTPException(422, "Choose your delivery area.")
+    fee = zone.fee_kobo if zone else 0
     order = Order(
         reference="SHM-" + "".join(secrets.choice(ALPHABET) for _ in range(8)),
         customer_name=body.customer_name, email=str(body.email), phone=body.phone,
         address=body.address, note=body.note, items=items,
-        total_kobo=sum(item.unit_price_kobo * item.quantity for item in items),
+        delivery_zone=zone.name if zone else None, delivery_fee_kobo=fee,
+        total_kobo=sum(item.unit_price_kobo * item.quantity for item in items) + fee,
     )
     db.add(order)
     db.commit()

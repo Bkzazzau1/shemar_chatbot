@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from .. import gemini, paystack, schemas
 from ..db import get_db
-from ..models import Conversation, Escalation, Faq, Feedback, Product
+from ..models import Conversation, DeliveryZone, Escalation, Faq, Feedback, Product
 from ..security import limit
 
 router = APIRouter()
@@ -36,6 +36,15 @@ def list_faqs(db: Session = Depends(get_db)):
 @router.get("/products", response_model=list[schemas.ProductOut])
 def list_products(db: Session = Depends(get_db)):
     return visible_products(db)
+
+
+def delivery_zones(db: Session) -> list[DeliveryZone]:
+    return list(db.scalars(select(DeliveryZone).order_by(DeliveryZone.position, DeliveryZone.id)))
+
+
+@router.get("/delivery-zones", response_model=list[schemas.DeliveryZoneOut])
+def list_delivery_zones(db: Session = Depends(get_db)):
+    return delivery_zones(db)
 
 
 @router.post("/chat", response_model=schemas.ChatOut, dependencies=[Depends(limit("chat", 20, 60))])

@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import inspect, text
 
 from .config import get_settings
 from .db import Base, SessionLocal, engine
@@ -14,9 +15,29 @@ logging.basicConfig(level=logging.INFO)
 settings = get_settings()
 
 
+# Columns added to tables that already exist on the server. create_all only makes new tables.
+ADDED_COLUMNS = {
+    "orders": {
+        "delivery_zone": "VARCHAR(80)",
+        "delivery_fee_kobo": "INTEGER NOT NULL DEFAULT 0",
+    },
+}
+
+
+def add_missing_columns() -> None:
+    inspector = inspect(engine)
+    with engine.begin() as connection:
+        for table, columns in ADDED_COLUMNS.items():
+            existing = {column["name"] for column in inspector.get_columns(table)}
+            for name, definition in columns.items():
+                if name not in existing:
+                    connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {definition}"))
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(engine)
+    add_missing_columns()
     with SessionLocal() as db:
         seed(db)
     yield

@@ -338,7 +338,7 @@ def test_new_order_emails_the_shop(client, monkeypatch, admin):
     assert subject == f"New order: {placed['reference']} (₦90,000)"
     assert reply_to == "amina@example.com"
     for expected in ("2 x Elegant Ladies Handbag (₦45,000 each)", "Amina Bello", "+234 801 234 5678",
-                     "12 Zoo Road, Kano", "Note: Size M", "not paid yet"):
+                     "12 Zoo Road, Kano", "Note: Size M", "not paid yet", "Delivery: not included in the total"):
         assert expected in body
     assert get_settings().alert_recipients == ["owner@example.com", "sales@example.com"]
     assert client.get("/admin/summary", headers=admin).json()["order_alerts"] is True
@@ -387,3 +387,68 @@ def test_upload_rejects_other_files_and_oversized_photos(client, admin, tmp_path
         assert client.post("/admin/uploads", content=body, headers={**admin, "Content-Type": "image/png"}).status_code == 415
     assert client.post("/admin/uploads", content=PNG + b"\x00" * (8 * 1024 * 1024), headers=admin).status_code == 413
     assert list(tmp_path.iterdir()) == []
+
+
+# Delivery fees
+
+def add_zone(client, admin, name, naira):
+    return client.post("/admin/delivery-zones", json={"name": name, "fee_kobo": naira * 100}, headers=admin)
+
+
+def test_without_delivery_areas_orders_have_no_fee(client):
+    assert client.get("/delivery-zones").json() == []
+    body = order(client).json()
+    assert body["delivery_zone"] is None and body["delivery_fee_kobo"] == 0 and body["total_kobo"] == 2 * 5800000
+
+
+def test_admin_manages_delivery_areas(client, admin):
+    assert client.post("/admin/delivery-zones", json={"name": "Kaduna", "fee_kobo": 150000}).status_code == 401
+    kaduna = add_zone(client, admin, "Kaduna", 1500).json()
+    assert add_zone(client, admin, "kaduna", 2000).status_code == 409
+    assert add_zone(client, admin, "Free pickup", 0).status_code == 201
+    assert client.post("/admin/delivery-zones", json={"name": "Abuja", "fee_kobo": -1}, headers=admin).status_code == 422
+    changed = client.put(f"/admin/delivery-zones/{kaduna['id']}", json={"name": "Kaduna city", "fee_kobo": 200000}, headers=admin)
+    assert changed.json() == {"id": kaduna["id"], "name": "Kaduna city", "fee_kobo": 200000}
+    assert [z["name"] for z in client.get("/delivery-zones").json()] == ["Kaduna city", "Free pickup"]
+    assert client.delete(f"/admin/delivery-zones/{kaduna['id']}", headers=admin).status_code == 204
+    assert client.delete(f"/admin/delivery-zones/{kaduna['id']}", headers=admin).status_code == 404
+
+
+def test_delivery_fee_is_added_to_the_total_and_charged(client, admin, monkeypatch):
+    zone = add_zone(client, admin, "Abuja", 3500).json()
+    items = [{"product_id": 3, "quantity": 1}]
+    assert client.post("/orders", json={**CUSTOMER, "items": items}).status_code == 422
+    assert client.post("/orders", json={**CUSTOMER, "items": items, "delivery_zone_id": 999}).status_code == 422
+    placed = client.post("/orders", json={**CUSTOMER, "items": items, "delivery_zone_id": zone["id"]}).json()
+    assert placed["delivery_zone"] == "Abuja" and placed["delivery_fee_kobo"] == 350000
+    assert placed["total_kobo"] == 4500000 + 350000
+
+    # A later change to the area does not change the order, and Paystack is asked for the full total.
+    client.put(f"/admin/delivery-zones/{zone['id']}", json={"name": "Abuja FCT", "fee_kobo": 900000}, headers=admin)
+    listed = client.get("/admin/orders", headers=admin).json()[0]
+    assert listed["delivery_zone"] == "Abuja" and listed["total_kobo"] == 4850000
+    started = enable_paystack(monkeypatch)
+    client.post(f"/orders/{placed['reference']}/pay", json={"email": "amina@example.com"})
+    assert started[0][1] == 4850000
+
+
+def test_order_alert_shows_the_delivery_fee(client, admin, monkeypatch):
+    zone = add_zone(client, admin, "Kano", 2500).json()
+    sent = enable_alerts(monkeypatch)
+    client.post("/orders", json={**CUSTOMER, "items": [{"product_id": 3, "quantity": 1}], "delivery_zone_id": zone["id"]})
+    assert "Delivery: Kano, ₦2,500 (included in the total)" in sent[0][1]
+    assert sent[0][0].endswith("(₦47,500)")
+
+
+def test_existing_orders_table_gains_the_delivery_columns(client):
+    from sqlalchemy import inspect, text
+    from app.db import engine
+    from app.main import add_missing_columns
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE orders DROP COLUMN delivery_zone"))
+        connection.execute(text("ALTER TABLE orders DROP COLUMN delivery_fee_kobo"))
+    add_missing_columns()
+    add_missing_columns()  # Running again changes nothing.
+    names = {column["name"] for column in inspect(engine).get_columns("orders")}
+    assert {"delivery_zone", "delivery_fee_kobo"} <= names
+    assert order(client).status_code == 201

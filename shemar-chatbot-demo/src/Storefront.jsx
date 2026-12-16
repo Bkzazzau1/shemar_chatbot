@@ -204,7 +204,7 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot }) 
             <li>Shemar Collection</li>
             {product.rating != null && <li className="flex items-center gap-1.5"><Star size={13} className="fill-[#D4AF37] text-[#D4AF37]" /> {product.rating} rating</li>}
             <li>{soldOut ? "Currently out of stock" : "In stock"}</li>
-            <li>Delivery fee confirmed after you order</li>
+            <li>Delivery is charged separately</li>
           </ul>
         </motion.div>
 

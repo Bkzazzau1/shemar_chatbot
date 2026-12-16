@@ -44,6 +44,15 @@ class Product(Base):
     position: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class DeliveryZone(Base):
+    """An area the shop delivers to and what delivery there costs."""
+    __tablename__ = "delivery_zones"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(80), unique=True)
+    fee_kobo: Mapped[int] = mapped_column(Integer)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+
+
 class Conversation(Base):
     __tablename__ = "conversations"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -83,6 +92,10 @@ class Order(Base):
     address: Mapped[str] = mapped_column(Text)
     note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="pending_payment", index=True)
+    # Area name and fee are copied so a later change to the zone does not change a past order.
+    delivery_zone: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    delivery_fee_kobo: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Items plus delivery.
     total_kobo: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
     paid_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)

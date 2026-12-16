@@ -51,6 +51,8 @@ def order_alert(order: dict, paid: bool = False) -> None:
         f"Payment received for order {order['reference']}." if paid else f"New order {order['reference']}.",
         "",
         f"Total: {naira(order['total_kobo'])}" + (" (paid online)" if paid else " (not paid yet)"),
+        (f"Delivery: {order['delivery_zone']}, {naira(order['delivery_fee_kobo'])} (included in the total)"
+         if order["delivery_zone"] else "Delivery: not included in the total"),
         "",
         "Items:",
         items,
@@ -62,7 +64,6 @@ def order_alert(order: dict, paid: bool = False) -> None:
         f"Note: {order['note'] or 'none'}",
         "",
         "Manage orders: https://shemar.store/#admin",
-        "Delivery is not included in the total.",
     ])
     subject = f"{'Payment received' if paid else 'New order'}: {order['reference']} ({naira(order['total_kobo'])})"
     try:
@@ -74,7 +75,8 @@ def order_alert(order: dict, paid: bool = False) -> None:
 def order_details(order) -> dict:
     """Plain copy of an order, taken before the database session closes."""
     return {
-        "reference": order.reference, "total_kobo": order.total_kobo, "customer_name": order.customer_name,
+        "reference": order.reference, "total_kobo": order.total_kobo,
+        "delivery_zone": order.delivery_zone, "delivery_fee_kobo": order.delivery_fee_kobo, "customer_name": order.customer_name,
         "phone": order.phone, "email": order.email, "address": order.address, "note": order.note,
         "items": [{"name": i.name, "quantity": i.quantity, "unit_price_kobo": i.unit_price_kobo} for i in order.items],
     }

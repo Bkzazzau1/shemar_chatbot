@@ -49,6 +49,17 @@ class AdminProductOut(ProductOut):
     active: bool
 
 
+class DeliveryZoneIn(BaseModel):
+    name: Text(1, 80)
+    fee_kobo: int = Field(ge=0, le=10_000_000_00)
+
+
+class DeliveryZoneOut(Out):
+    id: int
+    name: str
+    fee_kobo: int
+
+
 class ChatTurn(BaseModel):
     sender: Literal["user", "bot"]
     text: Text(1, 4000)
@@ -97,6 +108,8 @@ class OrderIn(BaseModel):
     phone: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\+?[0-9 ()-]{7,30}$")]
     address: Text(5, 500)
     note: Optional[Text(1, 500)] = None
+    # Required once the shop has set up delivery areas.
+    delivery_zone_id: Optional[int] = None
     items: Annotated[list[OrderItemIn], Field(min_length=1, max_length=30)]
 
 
@@ -110,6 +123,8 @@ class OrderItemOut(Out):
 class OrderOut(Out):
     reference: str
     status: str
+    delivery_zone: Optional[str]
+    delivery_fee_kobo: int
     total_kobo: int
     created_at: datetime
     paid_at: Optional[datetime]

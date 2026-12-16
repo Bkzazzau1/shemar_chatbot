@@ -27,12 +27,15 @@ function OrderPanel({ order, payments, paymentFailed, busy, onPay, onDismiss }) 
     <p className="mt-2 text-sm text-neutral-300">
       {formatNaira(order.total_kobo)} · {STATUS_TEXT[order.status] || order.status}
     </p>
+    {order.delivery_zone && <p className="mt-1 text-xs text-neutral-400">
+      Includes delivery to {order.delivery_zone}: {order.delivery_fee_kobo ? formatNaira(order.delivery_fee_kobo) : "free"}
+    </p>}
     <p className="mt-3 text-sm leading-6 text-neutral-400">
       {order.status === "paid" && "Thank you! We have received your payment and will contact you about delivery."}
       {pending && payments && (paymentFailed
         ? "The payment was not completed, so you have not been charged for this order. You can try again."
         : "Your order is saved. Pay now to confirm it.")}
-      {pending && payments === false && `Thank you! The Shemar team will contact you on ${order.phone} to arrange payment and delivery.`}
+      {pending && payments === false && `Thank you! The Shemar team will contact you on ${order.phone} to arrange payment${order.delivery_zone ? "" : " and delivery"}.`}
       {!pending && order.status !== "paid" && "Thank you for shopping with Shemar Collection."}
     </p>
     <p className="mt-2 text-xs text-neutral-500">Keep the order reference; quote it if you contact us.</p>
@@ -49,6 +52,9 @@ function OrderPanel({ order, payments, paymentFailed, busy, onPay, onDismiss }) 
 export default function Checkout({ products, cart, setQuantity, clearCart, paymentReference, onPaymentChecked }) {
   const [order, setOrder] = useState(readOrder);
   const [payments, setPayments] = useState(null);
+  // Delivery areas and their fees, set by the shop. Empty means delivery is arranged after ordering.
+  const [zones, setZones] = useState(null);
+  const [zoneId, setZoneId] = useState("");
   const [checking, setChecking] = useState(Boolean(paymentReference));
   const [paymentFailed, setPaymentFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -66,6 +72,7 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
 
   useEffect(() => {
     api.config().then((value) => setPayments(value.payments)).catch(() => setPayments(false));
+    api.deliveryZones().then(setZones).catch(() => setZones([]));
   }, []);
 
   // Back from the payment page: ask the server whether the payment went through.
@@ -101,7 +108,9 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
   const lines = Object.entries(cart)
     .map(([id, quantity]) => ({ product: products.find((p) => String(p.id) === id), quantity }))
     .filter((line) => line.product);
-  const total = lines.reduce((sum, { product, quantity }) => sum + product.price_kobo * quantity, 0);
+  const subtotal = lines.reduce((sum, { product, quantity }) => sum + product.price_kobo * quantity, 0);
+  const zone = zones?.find((z) => String(z.id) === zoneId);
+  const total = subtotal + (zone ? zone.fee_kobo : 0);
   const unavailable = lines.filter(({ product }) => product.in_stock === false);
 
   const pay = async (target) => {
@@ -125,10 +134,12 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
       const placed = await api.createOrder({
         customer_name: form.customer_name.trim(), email: form.email.trim(), phone: form.phone.trim(),
         address: form.address.trim(), note: form.note.trim() || null,
+        delivery_zone_id: zone ? zone.id : null,
         items: lines.map(({ product, quantity }) => ({ product_id: product.id, quantity })),
       });
       const saved = { reference: placed.reference, email: form.email.trim(), phone: form.phone.trim(),
-        total_kobo: placed.total_kobo, status: placed.status };
+        total_kobo: placed.total_kobo, status: placed.status,
+        delivery_zone: placed.delivery_zone, delivery_fee_kobo: placed.delivery_fee_kobo };
       saveOrder(saved);
       setPaymentFailed(false);
       clearCart();
@@ -190,11 +201,22 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
               </div>
             </li>)}
           </ul>
-          <div className="mt-4 flex items-center justify-between border-t border-[#D4AF37]/20 pt-4">
-            <span className="text-sm text-neutral-300">Total</span>
-            <span className="text-2xl font-black text-[#D4AF37]">{formatNaira(total)}</span>
+          <div className="mt-4 space-y-2 border-t border-[#D4AF37]/20 pt-4">
+            {zones?.length > 0 && <>
+              <div className="flex items-center justify-between text-sm text-neutral-300">
+                <span>Items</span><span>{formatNaira(subtotal)}</span>
+              </div>
+              <div className="flex items-center justify-between text-sm text-neutral-300">
+                <span>Delivery{zone ? ` to ${zone.name}` : ""}</span>
+                <span>{zone ? (zone.fee_kobo ? formatNaira(zone.fee_kobo) : "Free") : "Choose your area"}</span>
+              </div>
+            </>}
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-neutral-300">Total</span>
+              <span className="text-2xl font-black text-[#D4AF37]">{formatNaira(total)}</span>
+            </div>
           </div>
-          <p className="mt-2 text-xs leading-5 text-neutral-500">Delivery is not included. The fee depends on your location and the Shemar team will confirm it with you.</p>
+          {zones?.length === 0 && <p className="mt-2 text-xs leading-5 text-neutral-500">Delivery is not included. The fee depends on your location and the Shemar team will confirm it with you.</p>}
         </div>
 
         <form onSubmit={submit} className={`${panel} space-y-4`}>
@@ -202,6 +224,13 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
           {field("customer_name", "Full name", { autoComplete: "name", minLength: 2, maxLength: 120 })}
           {field("phone", "Phone number", { type: "tel", autoComplete: "tel", pattern: "\\+?[0-9 ()\\-]{7,30}", title: "Enter a phone number, for example 0801 234 5678", maxLength: 30 })}
           {field("email", "Email", { type: "email", autoComplete: "email", maxLength: 200 })}
+          {zones?.length > 0 && <label className="block text-xs text-neutral-400">
+            Delivery area
+            <select className={`mt-1 ${input}`} required value={zoneId} onChange={(e) => setZoneId(e.target.value)}>
+              <option value="">Choose your delivery area</option>
+              {zones.map((z) => <option key={z.id} value={z.id}>{z.name} · {z.fee_kobo ? formatNaira(z.fee_kobo) : "Free"}</option>)}
+            </select>
+          </label>}
           <label className="block text-xs text-neutral-400">
             Delivery address
             <textarea className={`mt-1 ${input}`} rows={3} required minLength={5} maxLength={500} autoComplete="street-address"
@@ -212,13 +241,13 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
             <textarea className={`mt-1 ${input}`} rows={2} maxLength={500} placeholder="Size, colour or delivery instructions"
               value={form.note} onChange={(e) => setForm((x) => ({ ...x, note: e.target.value }))} />
           </label>
-          <button type="submit" className={`w-full ${goldButton}`} disabled={busy || payments === null || unavailable.length > 0}>
+          <button type="submit" className={`w-full ${goldButton}`} disabled={busy || payments === null || zones === null || unavailable.length > 0}>
             {busy ? "Placing your order…" : payments ? `Place order and pay ${formatNaira(total)}` : "Place order"}
           </button>
           <p className="text-xs leading-5 text-neutral-500">
             {payments
               ? "You will pay securely on Paystack's page. We never see your card details."
-              : "No payment is taken now. The Shemar team will contact you to arrange payment and delivery."}
+              : `No payment is taken now. The Shemar team will contact you to arrange payment${zones?.length ? "" : " and delivery"}.`}
           </p>
         </form>
       </div>}

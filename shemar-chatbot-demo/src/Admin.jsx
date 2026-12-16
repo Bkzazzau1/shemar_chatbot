@@ -12,9 +12,10 @@ const ORDER_STATUSES = {
 };
 const VIEWS = {
   FAQs: "faqs", Conversations: "conversations", Feedback: "feedback",
-  "Support requests": "escalations", Products: "products", Orders: "orders",
+  "Support requests": "escalations", Products: "products", Delivery: "delivery-zones", Orders: "orders",
 };
 const emptyFaq = { intent: "", keywords: "", answer: "" };
+const emptyZone = { name: "", fee: "" };
 const emptyProduct = { name: "", category: "", price: "", image: "", in_stock: true, active: true };
 
 function Login({ onToken }) {
@@ -81,6 +82,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged }) {
   const [editing, setEditing] = useState(null);
   const [faqForm, setFaqForm] = useState(emptyFaq);
   const [productForm, setProductForm] = useState(emptyProduct);
+  const [zoneForm, setZoneForm] = useState(emptyZone);
   const [showPassword, setShowPassword] = useState(false);
   const [uploading, setUploading] = useState(false);
 
@@ -91,7 +93,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged }) {
     } catch { /* Sign-in then lasts only until the page is reloaded. */ }
     setToken(value);
   };
-  const clearForms = () => { setEditing(null); setFaqForm(emptyFaq); setProductForm(emptyProduct); };
+  const clearForms = () => { setEditing(null); setFaqForm(emptyFaq); setProductForm(emptyProduct); setZoneForm(emptyZone); };
 
   // Runs an admin request; an expired or rejected sign-in returns to the sign-in form.
   const run = useCallback(async (action) => {
@@ -113,7 +115,8 @@ export default function Admin({ onFaqsChanged, onProductsChanged }) {
     if (!token) return;
     const [counts, list] = await Promise.all([
       run(() => api.adminGet(token, "summary")),
-      run(() => (VIEWS[view] === "faqs" ? api.faqs() : api.adminGet(token, VIEWS[view]))),
+      run(() => (VIEWS[view] === "faqs" ? api.faqs()
+        : VIEWS[view] === "delivery-zones" ? api.deliveryZones() : api.adminGet(token, VIEWS[view]))),
     ]);
     if (counts) setSummary(counts);
     if (list) setRows({ view, list });
@@ -165,6 +168,16 @@ export default function Admin({ onFaqsChanged, onProductsChanged }) {
   };
 
   const shown = rows?.view === view ? rows.list : null;
+  const submitZone = async (event) => {
+    event.preventDefault();
+    const naira = Number(String(zoneForm.fee).replace(/[₦,\s]/g, ""));
+    if (!zoneForm.name.trim() || String(zoneForm.fee).trim() === "" || !(naira >= 0)) {
+      setError("Enter the area name and its delivery fee in naira (0 for free)."); return;
+    }
+    const body = { name: zoneForm.name.trim(), fee_kobo: Math.round(naira * 100) };
+    if (await run(() => api.saveDeliveryZone(token, editing, body))) { clearForms(); await load(); }
+  };
+
   const uploadPhoto = async (event) => {
     const file = event.target.files[0];
     event.target.value = "";  // So choosing the same file again still uploads it.
@@ -254,6 +267,21 @@ export default function Admin({ onFaqsChanged, onProductsChanged }) {
           onChange={(e) => setProductForm((x) => ({ ...x, active: e.target.checked }))} /> Shown in the shop</label>
       </form>}
 
+      {view === "Delivery" && <>
+        <p className="mt-5 max-w-3xl text-sm leading-6 text-neutral-400">
+          Customers choose one of these areas at checkout and its fee is added to their total.
+          With no areas listed, checkout shows no delivery fee and tells customers you will confirm it.
+        </p>
+        <form onSubmit={submitZone} className="mt-4 grid gap-3 rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-4 md:grid-cols-[2fr_1fr_auto]">
+          <input aria-label="Delivery area" placeholder="Area, for example Kaduna or Lagos" value={zoneForm.name} maxLength={80}
+            onChange={(e) => setZoneForm((x) => ({ ...x, name: e.target.value }))} className={input} />
+          <input aria-label="Delivery fee in naira" placeholder="Fee (₦), 0 for free" inputMode="decimal" value={zoneForm.fee}
+            onChange={(e) => setZoneForm((x) => ({ ...x, fee: e.target.value }))} className={input} />
+          <div className="flex gap-2"><button type="submit" className={goldButton}>{editing ? "Save changes" : "Add area"}</button>
+            <button type="button" onClick={clearForms} className={plainButton}>Clear</button></div>
+        </form>
+      </>}
+
       <div className="mt-5 max-h-[35rem] space-y-3 overflow-y-auto">
         {!shown && !error && <p className="text-sm text-neutral-400">Loading…</p>}
         {shown?.map((row) => <div key={row.id} className={card}>
@@ -281,11 +309,28 @@ export default function Admin({ onFaqsChanged, onProductsChanged }) {
               setProductForm({ name: row.name, category: row.category, price: String(row.price_kobo / 100), image: row.image || "", in_stock: row.in_stock, active: row.active });
             }}>Edit</button>
           </>}
+          {view === "Delivery" && <>
+            <h3 className="font-bold text-[#D4AF37]">{row.name}</h3>
+            <p className="mt-2">{row.fee_kobo ? formatNaira(row.fee_kobo) : "Free"}</p>
+            <div className="mt-3 flex gap-4">
+              <button className="text-[#D4AF37] underline" onClick={() => {
+                setEditing(row.id); setZoneForm({ name: row.name, fee: String(row.fee_kobo / 100) }); setError("");
+              }}>Edit</button>
+              <button className="text-red-300 underline" onClick={async () => {
+                if (!window.confirm(`Remove the "${row.name}" delivery area?`)) return;
+                await run(() => api.deleteDeliveryZone(token, row.id));
+                clearForms(); await load();
+              }}>Delete</button>
+            </div>
+          </>}
           {view === "Orders" && <>
             <p className="text-xs text-[#D4AF37]">{row.reference} · {new Date(row.created_at).toLocaleString()}</p>
             <p className="mt-2 font-semibold">{row.customer_name} · {formatNaira(row.total_kobo)}</p>
             <p className="mt-1 text-neutral-400">{row.phone} · {row.email}</p>
             <p className="mt-1 text-neutral-400">{row.address}</p>
+            <p className="mt-1 text-neutral-400">
+              Delivery: {row.delivery_zone ? `${row.delivery_zone}, ${row.delivery_fee_kobo ? formatNaira(row.delivery_fee_kobo) : "free"} (included in the total)` : "not included in the total"}
+            </p>
             {row.note && <p className="mt-1 text-neutral-400">Note: {row.note}</p>}
             <ul className="mt-2 list-disc pl-5">
               {row.items.map((item) => <li key={item.product_id}>{item.quantity} × {item.name} ({formatNaira(item.unit_price_kobo)} each)</li>)}
