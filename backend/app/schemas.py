@@ -31,6 +31,7 @@ class ProductIn(BaseModel):
     price_kobo: int = Field(gt=0, le=10_000_000_00)
     rating: Optional[float] = Field(default=None, ge=0, le=5)
     image: Optional[Text(1, 500)] = None
+    image_back: Optional[Text(1, 500)] = None
     in_stock: bool = True
     active: bool = True
 
@@ -42,6 +43,7 @@ class ProductOut(Out):
     price_kobo: int
     rating: Optional[float]
     image: Optional[str]
+    image_back: Optional[str]
     in_stock: bool
 
 

@@ -38,6 +38,8 @@ class Product(Base):
     rating: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     # "dress", "handbag" or "heels" for a picture built into the site, or a full image URL.
     image: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    # Photo of the back, shown when the customer turns the piece round.
+    image_back: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     in_stock: Mapped[bool] = mapped_column(Boolean, default=True)
     # Removed products are hidden, not deleted, so old orders still point at them.
     active: Mapped[bool] = mapped_column(Boolean, default=True)

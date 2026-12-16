@@ -29,7 +29,8 @@ def test_seeded_faqs_and_products_are_public(client):
     products = client.get("/products").json()
     assert len(products) == 9
     assert products[0] == {"id": 1, "name": "Luxury Black Evening Dress", "category": "Fashion Dress",
-                           "price_kobo": 5800000, "rating": 4.9, "image": "dress", "in_stock": True}
+                           "price_kobo": 5800000, "rating": 4.9, "image": "dress", "image_back": None,
+                           "in_stock": True}
 
 
 def test_cors_allows_only_the_shop(client):
@@ -159,6 +160,10 @@ def test_admin_manages_products(client, admin):
     assert hidden.json()["active"] is False
     assert all(p["id"] != created["id"] for p in client.get("/products").json())
     assert len(client.get("/admin/products", headers=admin).json()) == 10
+    photos = {"image": "https://api.example.com/media/front.webp", "image_back": "https://api.example.com/media/back.webp#cutout"}
+    shown = client.put(f"/admin/products/{created['id']}", json={**new, **photos}, headers=admin).json()
+    assert shown["image_back"] == photos["image_back"]
+    assert client.get("/products").json()[-1]["image_back"] == photos["image_back"]
 
 
 # Orders

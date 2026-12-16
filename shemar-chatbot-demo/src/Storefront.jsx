@@ -60,6 +60,56 @@ export function Piece({ product, eager = false }) {
   </svg>;
 }
 
+// The piece on the product page. Dragging it sideways turns it round to show the back.
+function Turntable({ product }) {
+  const [angle, setAngle] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef(null);
+  useEffect(() => { setAngle(0); }, [product.id]);
+
+  const nearestSide = (value) => Math.round(value / 180) * 180;
+  const showingBack = Math.abs(nearestSide(angle) / 180) % 2 === 1;
+  const turnTo = (back) => setAngle((value) => {
+    const side = nearestSide(value);
+    return (Math.abs(side / 180) % 2 === 1) === back ? side : side + 180;
+  });
+  const release = () => {
+    if (!drag.current) return;
+    drag.current = null;
+    setDragging(false);
+    setAngle(nearestSide);
+  };
+
+  return <>
+    <div className={`shemar-turn ${dragging ? "is-dragging" : ""}`}
+      onPointerDown={(event) => {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        drag.current = { x: event.clientX, start: angle };
+        setDragging(true);
+      }}
+      onPointerMove={(event) => { if (drag.current) setAngle(drag.current.start + (event.clientX - drag.current.x) * 0.7); }}
+      onPointerUp={release} onPointerCancel={release}>
+      <div className="shemar-turn-inner" style={{ transform: `rotateY(${angle}deg)` }}>
+        <span className="shemar-face"><Piece product={product} eager /></span>
+        <span className={`shemar-face shemar-face-back ${product.image_back ? "" : "shemar-face-unseen"}`}>
+          <Piece product={product.image_back ? { ...product, image: product.image_back } : product} eager />
+          {product.image && !product.image_back && <span className="shemar-face-note">Back photo coming soon</span>}
+        </span>
+      </div>
+    </div>
+    <div className="mt-4 flex flex-col items-center gap-2">
+      <div className="flex rounded-full border border-[#D4AF37]/40 p-1" role="group" aria-label="Side of the piece shown">
+        {[["Front", false], ["Back", true]].map(([label, back]) => <button key={label} type="button" aria-pressed={showingBack === back}
+          onClick={() => turnTo(back)}
+          className={`rounded-full px-5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] transition ${showingBack === back ? "bg-[#D4AF37] text-black" : "text-neutral-300 hover:text-[#D4AF37]"}`}>
+          {label}
+        </button>)}
+      </div>
+      <p className="text-[11px] text-neutral-500">Drag the piece to turn it</p>
+    </div>
+  </>;
+}
+
 function Hook() {
   return <svg className="shemar-hook" viewBox="0 0 48 46" aria-hidden="true">
     <path d="M24 30 V16 Q24 9 30 7 Q35 5 33 1.5 Q30 -1 26 2" />
@@ -211,7 +261,7 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot }) 
         <motion.div key={`piece-${product.id}`} className="shemar-stage order-1 lg:order-2"
           initial={{ opacity: 0, scale: 0.86, y: -24 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}>
           <Hook />
-          <span className="shemar-piece"><Piece product={product} eager /></span>
+          <Turntable product={product} />
           <span className="shemar-tag" aria-hidden="true">{product.price}</span>
         </motion.div>
 

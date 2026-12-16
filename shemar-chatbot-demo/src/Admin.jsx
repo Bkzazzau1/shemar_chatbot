@@ -16,7 +16,7 @@ const VIEWS = {
 };
 const emptyFaq = { intent: "", keywords: "", answer: "" };
 const emptyZone = { name: "", fee: "" };
-const emptyProduct = { name: "", category: "", price: "", image: "", in_stock: true, active: true };
+const emptyProduct = { name: "", category: "", price: "", image: "", image_back: "", in_stock: true, active: true };
 
 function Login({ onToken }) {
   const [form, setForm] = useState({ username: "", password: "" });
@@ -161,6 +161,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
     const body = {
       name: productForm.name.trim(), category: productForm.category.trim(),
       price_kobo: Math.round(naira * 100), image: productForm.image.trim() || null,
+      image_back: productForm.image_back.trim() || null,
       in_stock: productForm.in_stock, active: productForm.active,
       rating: shown?.find((p) => p.id === editing)?.rating ?? null,
     };
@@ -178,7 +179,8 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
     if (await run(() => api.saveDeliveryZone(token, editing, body))) { clearForms(); await load(); }
   };
 
-  const uploadPhoto = async (event) => {
+  // field is "image" (the front) or "image_back".
+  const uploadPhoto = async (event, field) => {
     const file = event.target.files[0];
     event.target.value = "";  // So choosing the same file again still uploads it.
     if (!file) return;
@@ -188,7 +190,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
       const { blob, cutout } = await preparePhoto(file);
       const saved = await run(() => api.uploadPhoto(token, blob));
       // "#cutout" tells the shop the photo has no background, so it is shown whole and unfaded.
-      if (saved) setProductForm((x) => ({ ...x, image: saved.url + (cutout ? "#cutout" : "") }));
+      if (saved) setProductForm((x) => ({ ...x, [field]: saved.url + (cutout ? "#cutout" : "") }));
     } catch {
       setError("That file could not be read as a photo. Choose a PNG, JPEG or WebP image.");
     } finally {
@@ -250,17 +252,18 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
           onChange={(e) => setProductForm((x) => ({ ...x, image: e.target.value }))} className={input} />
         <div className="flex flex-col gap-2"><button type="submit" className={goldButton}>{editing ? "Save changes" : "Add product"}</button>
           <button type="button" onClick={clearForms} className={plainButton}>Clear</button></div>
-        <div className="flex flex-wrap items-center gap-3 md:col-span-5">
+        {[["image", "front"], ["image_back", "back"]].map(([field, side]) => <div key={field} className="flex flex-wrap items-center gap-3 md:col-span-5">
           <label className={`${plainButton} cursor-pointer ${uploading ? "opacity-60" : ""}`}>
-            {uploading ? "Uploading…" : productForm.image ? "Replace photo" : "Upload photo"}
-            <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={uploading} onChange={uploadPhoto} />
+            {uploading ? "Uploading…" : `${productForm[field] ? "Replace" : "Upload"} ${side} photo`}
+            <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={uploading} onChange={(e) => uploadPhoto(e, field)} />
           </label>
-          {/^https:\/\//.test(productForm.image) && <>
-            <img src={productForm.image} alt="Product photo preview" className="h-16 w-16 rounded-lg border border-white/15 bg-black object-contain" />
-            <button type="button" className="text-xs text-red-300 underline" onClick={() => setProductForm((x) => ({ ...x, image: "" }))}>Remove photo</button>
+          {/^https:\/\//.test(productForm[field]) && <>
+            <img src={productForm[field]} alt={`Preview of the ${side} photo`} className="h-16 w-16 rounded-lg border border-white/15 bg-black object-contain" />
+            <button type="button" className="text-xs text-red-300 underline" onClick={() => setProductForm((x) => ({ ...x, [field]: "" }))}>Remove {side} photo</button>
           </>}
-          <span className="text-xs text-neutral-500">PNG, JPEG or WebP. A photo with a transparent background looks best. Press Save after uploading.</span>
-        </div>
+          {side === "back" && <span className="text-xs text-neutral-500">Customers turn the piece round on its page to see the back.</span>}
+        </div>)}
+        <p className="text-xs text-neutral-500 md:col-span-5">PNG, JPEG or WebP. Photos with a transparent background look best. Press Save after uploading.</p>
         <label className="flex items-center gap-2 text-xs text-neutral-300"><input type="checkbox" checked={productForm.in_stock}
           onChange={(e) => setProductForm((x) => ({ ...x, in_stock: e.target.checked }))} /> In stock</label>
         <label className="flex items-center gap-2 text-xs text-neutral-300"><input type="checkbox" checked={productForm.active}
@@ -306,7 +309,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
             <p className="mt-2">{formatNaira(row.price_kobo)}</p>
             <button className="mt-3 text-[#D4AF37] underline" onClick={() => {
               setEditing(row.id); setError("");
-              setProductForm({ name: row.name, category: row.category, price: String(row.price_kobo / 100), image: row.image || "", in_stock: row.in_stock, active: row.active });
+              setProductForm({ name: row.name, category: row.category, price: String(row.price_kobo / 100), image: row.image || "", image_back: row.image_back || "", in_stock: row.in_stock, active: row.active });
             }}>Edit</button>
           </>}
           {view === "Delivery" && <>

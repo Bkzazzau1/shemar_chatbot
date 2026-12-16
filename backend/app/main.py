@@ -17,6 +17,7 @@ settings = get_settings()
 
 # Columns added to tables that already exist on the server. create_all only makes new tables.
 ADDED_COLUMNS = {
+    "products": {"image_back": "VARCHAR(500)"},
     "orders": {
         "delivery_zone": "VARCHAR(80)",
         "delivery_fee_kobo": "INTEGER NOT NULL DEFAULT 0",

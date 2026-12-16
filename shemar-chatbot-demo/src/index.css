@@ -187,7 +187,51 @@ a, button, input, textarea, select { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 640px) { .shemar-rail-slide { display: none; } }
 
 .shemar-stage { position: relative; display: flex; flex-direction: column; align-items: center; }
-.shemar-stage .shemar-piece { height: min(58vh, 540px); }
+/* The product page's piece turns in 3D: a front face and a back face on one card. */
+.shemar-turn {
+  width: 100%;
+  height: min(58vh, 540px);
+  margin-top: -6px;
+  perspective: 1400px;
+  cursor: grab;
+  touch-action: pan-y;  /* Sideways drags turn the piece; up and down still scrolls the page. */
+  user-select: none;
+  -webkit-user-select: none;
+}
+.shemar-turn.is-dragging { cursor: grabbing; }
+.shemar-turn-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform .75s cubic-bezier(.2,.8,.2,1);
+}
+.shemar-turn.is-dragging .shemar-turn-inner { transition: none; }
+.shemar-face {
+  position: absolute;
+  inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.shemar-face-back { transform: rotateY(180deg); }
+/* No back photo yet: the front seen from behind, mirrored and dimmed, so it is not mistaken for the back. */
+.shemar-face-unseen > img, .shemar-face-unseen > svg { transform: scaleX(-1); opacity: .32; }
+.shemar-face-note {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 8px 14px;
+  border: 1px solid rgba(212,175,55,.45);
+  border-radius: 999px;
+  background: rgba(8,8,7,.85);
+  color: #d4af37;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
 .shemar-stage .shemar-hook { width: 62px; height: 60px; }
 .shemar-tag {
   position: absolute;
