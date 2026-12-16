@@ -176,6 +176,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged }) {
       {summary && <p className="mt-3 text-sm leading-7 text-neutral-400">
         AI chat answers are {summary.ai_answers ? "on" : "off (prepared answers only)"}.
         {" "}Online payment is {summary.payments ? "on" : "off"}.
+        {" "}Order email alerts are {summary.order_alerts ? "on" : "off"}.
       </p>}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
         {tiles.map(([label, value]) => <div key={label} className="rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-5">

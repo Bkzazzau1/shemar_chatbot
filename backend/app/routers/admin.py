@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from .. import gemini, paystack, schemas
+from .. import gemini, mailer, paystack, schemas
 from ..db import get_db
 from ..models import AdminUser, Conversation, Escalation, Faq, Feedback, Order, Product
 from ..security import hash_password, limiter, make_token, require_admin, verify_password
@@ -49,6 +49,7 @@ def summary(db: Session = Depends(get_db)):
         "paid_orders": count(db, Order, Order.status != "pending_payment", Order.status != "cancelled"),
         "ai_answers": gemini.enabled(),
         "payments": paystack.enabled(),
+        "order_alerts": mailer.enabled(),
     }
 
 

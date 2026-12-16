@@ -2,7 +2,7 @@ import hashlib
 import hmac
 import json
 
-from app import gemini, paystack
+from app import gemini, mailer, paystack
 from app.config import get_settings
 from app.security import limiter
 
@@ -304,3 +304,59 @@ def test_paystack_failure_starting_a_payment_is_reported(client, monkeypatch):
     monkeypatch.setattr(paystack, "initialize", broken)
     reference = order(client).json()["reference"]
     assert client.post(f"/orders/{reference}/pay", json={"email": "amina@example.com"}).status_code == 502
+
+
+# Order alerts
+
+def enable_alerts(monkeypatch, fail=False):
+    settings = get_settings()
+    settings.smtp_host, settings.order_alert_to = "mail.example.com", "owner@example.com, sales@example.com"
+    sent = []
+
+    def send(subject, body, reply_to=None):
+        if fail:
+            raise OSError("mail server down")
+        sent.append((subject, body, reply_to))
+
+    monkeypatch.setattr(mailer, "send", send)
+    return sent
+
+
+def test_no_alert_is_attempted_when_alerts_are_off(client, monkeypatch):
+    def send(*args, **kwargs):
+        raise AssertionError("must not send")
+
+    monkeypatch.setattr(mailer, "send", send)
+    assert order(client).status_code == 201
+
+
+def test_new_order_emails_the_shop(client, monkeypatch, admin):
+    sent = enable_alerts(monkeypatch)
+    placed = client.post("/orders", json={**CUSTOMER, "note": "Size M", "items": [{"product_id": 3, "quantity": 2}]}).json()
+    assert len(sent) == 1
+    subject, body, reply_to = sent[0]
+    assert subject == f"New order: {placed['reference']} (₦90,000)"
+    assert reply_to == "amina@example.com"
+    for expected in ("2 x Elegant Ladies Handbag (₦45,000 each)", "Amina Bello", "+234 801 234 5678",
+                     "12 Zoo Road, Kano", "Note: Size M", "not paid yet"):
+        assert expected in body
+    assert get_settings().alert_recipients == ["owner@example.com", "sales@example.com"]
+    assert client.get("/admin/summary", headers=admin).json()["order_alerts"] is True
+
+
+def test_order_is_still_placed_when_the_mail_server_fails(client, monkeypatch, admin):
+    enable_alerts(monkeypatch, fail=True)
+    assert order(client).status_code == 201
+    assert len(client.get("/admin/orders", headers=admin).json()) == 1
+
+
+def test_payment_emails_the_shop_once(client, monkeypatch):
+    enable_paystack(monkeypatch)
+    sent = enable_alerts(monkeypatch)
+    placed = order(client).json()
+    reference, total = placed["reference"], placed["total_kobo"]
+    client.post(f"/orders/{reference}/pay", json={"email": "amina@example.com"})
+    webhook(client, charge(f"{reference}-1", total))
+    webhook(client, charge(f"{reference}-1", total))
+    assert [subject.split(":")[0] for subject, _, _ in sent] == ["New order", "Payment received"]
+    assert "paid online" in sent[1][1]

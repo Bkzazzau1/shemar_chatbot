@@ -15,6 +15,7 @@ Both run on one VPS behind nginx. Nothing is deployed from GitHub.
 - **AI answers.** When `SHEMAR_GEMINI_API_KEY` is set, `POST /chat` asks Google's Gemini model for the reply, using the FAQs and catalogue as its source. The key stays on the server. If Gemini fails, the customer gets the prepared FAQ answer.
 - **Products and orders.** The catalogue is served from the database. `POST /orders` creates an order priced from the database, never from the browser.
 - **Payments.** With `SHEMAR_PAYSTACK_SECRET_KEY` set, `POST /orders/{reference}/pay` starts a Paystack payment, and the webhook at `POST /payments/paystack/webhook` marks the order paid after checking Paystack's signature, the amount and the currency.
+- **Order alerts.** With the `SHEMAR_SMTP_*` settings and `SHEMAR_ORDER_ALERT_TO` filled in, the shop gets an email when an order is placed and when it is paid. Check the settings with `python -m app.cli test-email`.
 - **Administration.** `/admin/*` needs a sign-in token. The admin page at https://shemar.store/#admin manages FAQs, products, orders and support requests.
 
 The website falls back to its built-in FAQs and catalogue if the API cannot be reached.

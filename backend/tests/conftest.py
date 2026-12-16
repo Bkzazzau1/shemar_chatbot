@@ -4,6 +4,8 @@ os.environ["SHEMAR_DATABASE_URL"] = "sqlite:///:memory:"
 os.environ["SHEMAR_JWT_SECRET"] = "test-secret-" + "x" * 32
 os.environ["SHEMAR_GEMINI_API_KEY"] = ""
 os.environ["SHEMAR_PAYSTACK_SECRET_KEY"] = ""
+os.environ["SHEMAR_SMTP_HOST"] = ""
+os.environ["SHEMAR_ORDER_ALERT_TO"] = ""
 os.environ["SHEMAR_CORS_ORIGINS"] = "https://shemar.store"
 
 import pytest
@@ -23,6 +25,8 @@ def client():
     settings = get_settings()
     settings.gemini_api_key = ""
     settings.paystack_secret_key = ""
+    settings.smtp_host = ""
+    settings.order_alert_to = ""
     with TestClient(app) as test_client:  # Startup creates and seeds the tables.
         with SessionLocal() as db:
             db.add(AdminUser(username="owner", password_hash=hash_password("correct-horse-1")))

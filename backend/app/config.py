@@ -15,6 +15,17 @@ class Settings(BaseSettings):
     paystack_secret_key: str = ""
     paystack_callback_url: str = "https://shemar.store/"
     docs: bool = False
+    # Order alerts by email. Port 465 uses SSL from the start; any other port uses STARTTLS.
+    smtp_host: str = ""
+    smtp_port: int = 465
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    order_alert_to: str = ""
+
+    @property
+    def alert_recipients(self) -> list[str]:
+        return [a.strip() for a in self.order_alert_to.split(",") if a.strip()]
 
     @property
     def origins(self) -> list[str]:

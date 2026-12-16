@@ -4,11 +4,11 @@ import logging
 import secrets
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import paystack, schemas
+from .. import mailer, paystack, schemas
 from ..db import get_db
 from ..models import Order, OrderItem, Payment, Product
 from ..security import limit
@@ -28,7 +28,7 @@ def customer_order(db: Session, reference: str, email: str) -> Order:
 
 @router.post("/orders", response_model=schemas.OrderOut, status_code=201,
              dependencies=[Depends(limit("order", 10, 3600))])
-def create_order(body: schemas.OrderIn, db: Session = Depends(get_db)):
+def create_order(body: schemas.OrderIn, background: BackgroundTasks, db: Session = Depends(get_db)):
     quantities: dict[int, int] = {}
     for item in body.items:
         quantities[item.product_id] = quantities.get(item.product_id, 0) + item.quantity
@@ -53,6 +53,7 @@ def create_order(body: schemas.OrderIn, db: Session = Depends(get_db)):
     )
     db.add(order)
     db.commit()
+    background.add_task(mailer.order_alert, mailer.order_details(order))
     return order
 
 
@@ -85,7 +86,7 @@ def pay_order(reference: str, body: schemas.PayIn, db: Session = Depends(get_db)
     return schemas.PayOut(payment_reference=payment.reference, authorization_url=url)
 
 
-def record_charge(db: Session, data: dict) -> Payment | None:
+def record_charge(db: Session, data: dict, background: BackgroundTasks) -> Payment | None:
     """Applies what Paystack says about one transaction. Safe to call more than once."""
     payment = db.scalar(select(Payment).where(Payment.reference == data.get("reference")))
     if not payment or payment.status == "success":
@@ -101,6 +102,7 @@ def record_charge(db: Session, data: dict) -> Payment | None:
         if payment.order.status == "pending_payment":
             payment.order.status = "paid"
             payment.order.paid_at = payment.paid_at
+            background.add_task(mailer.order_alert, mailer.order_details(payment.order), True)
     elif data.get("status") in ("failed", "abandoned", "reversed"):
         payment.status = "failed"
     db.commit()
@@ -108,26 +110,26 @@ def record_charge(db: Session, data: dict) -> Payment | None:
 
 
 @router.post("/payments/paystack/webhook")
-async def paystack_webhook(request: Request, db: Session = Depends(get_db)):
+async def paystack_webhook(request: Request, background: BackgroundTasks, db: Session = Depends(get_db)):
     body = await request.body()
     if not paystack.enabled() or not paystack.valid_signature(body, request.headers.get("x-paystack-signature", "")):
         raise HTTPException(401, "Invalid signature.")
     event = json.loads(body)
     if event.get("event") == "charge.success":
-        record_charge(db, event.get("data") or {})
+        record_charge(db, event.get("data") or {}, background)
     return {"ok": True}
 
 
 @router.get("/payments/verify/{payment_reference}", response_model=schemas.PaymentStatusOut,
             dependencies=[Depends(limit("verify", 20, 600))])
-def verify_payment(payment_reference: str, db: Session = Depends(get_db)):
+def verify_payment(payment_reference: str, background: BackgroundTasks, db: Session = Depends(get_db)):
     """Called by the site when Paystack sends the customer back, in case the webhook is slow."""
     payment = db.scalar(select(Payment).where(Payment.reference == payment_reference))
     if not payment:
         raise HTTPException(404, "Payment not found.")
     if payment.status != "success" and paystack.enabled():
         try:
-            record_charge(db, paystack.verify(payment.reference))
+            record_charge(db, paystack.verify(payment.reference), background)
         except Exception as error:
             log.warning("Paystack verify failed for %s: %s", payment.reference, error)
     return schemas.PaymentStatusOut(order_reference=payment.order.reference,
