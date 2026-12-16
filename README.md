@@ -17,7 +17,9 @@ Both run on one VPS behind nginx. Nothing is deployed from GitHub.
 - **Payments.** With `SHEMAR_PAYSTACK_SECRET_KEY` set, `POST /orders/{reference}/pay` starts a Paystack payment, and the webhook at `POST /payments/paystack/webhook` marks the order paid after checking Paystack's signature, the amount and the currency.
 - **Administration.** `/admin/*` needs a sign-in token. The admin page at https://shemar.store/#admin manages FAQs, products, orders and support requests.
 
-The website falls back to its built-in FAQs and catalogue if the API cannot be reached. It does not have a cart checkout page yet, so the order and payment endpoints are not used by the site.
+The website falls back to its built-in FAQs and catalogue if the API cannot be reached.
+
+- **Checkout.** The cart page at https://shemar.store/#checkout places the order. With Paystack on, it sends the customer to Paystack to pay and checks the payment when they return (`?reference=...`). With Paystack off, the order is saved as awaiting payment and the shop arranges payment with the customer. Delivery fees are not part of the order total.
 
 ## Run locally
 

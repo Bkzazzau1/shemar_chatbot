@@ -26,6 +26,7 @@ import dressImage from "./assets/product-dress.png";
 import handbagImage from "./assets/product-handbag.png";
 import heelsImage from "./assets/product-heels.png";
 import Admin from "./Admin.jsx";
+import Checkout from "./Checkout.jsx";
 import { api, chatSessionId, formatNaira } from "./api.js";
 import { answerCustomer } from "./chatEngine.js";
 import { knowledgeBase } from "./knowledgeBase.js";
@@ -133,16 +134,16 @@ function Header({ cartCount, page, onTryChatbot }) {
   return (
     <header className="shemar-header sticky top-0 z-40 border-b border-[#D4AF37]/20 bg-black/90 text-white backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37] shadow-lg shadow-[#D4AF37]/10">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37] shadow-lg shadow-[#D4AF37]/10">
             <Crown size={23} />
           </div>
 
-          <div>
-            <h1 className="text-xl font-black tracking-tight text-white">
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-black tracking-tight text-white">
               Shemar Collection
             </h1>
-            <p className="text-xs text-[#D4AF37]">
+            <p className="truncate text-xs text-[#D4AF37]">
               Premium fashion • Thoughtful service
             </p>
           </div>
@@ -164,18 +165,21 @@ function Header({ cartCount, page, onTryChatbot }) {
         </nav>
 
         <Button
-          onClick={() => { if (page === "admin") window.location.hash = "#products"; else document.querySelector("#products")?.scrollIntoView({ behavior: "smooth" }); }}
+          onClick={() => { if (page !== "store") window.location.hash = "#products"; else document.querySelector("#products")?.scrollIntoView({ behavior: "smooth" }); }}
           className="hidden items-center gap-2 rounded-full bg-[#D4AF37] px-5 text-black shadow-lg shadow-[#D4AF37]/10 transition hover:bg-[#f0cc5a] md:inline-flex"
         >
           <ShoppingCart size={17} /> Shop Premium
-          {cartCount > 0 && (
-            <span className="rounded-full bg-black px-2 py-0.5 text-xs text-[#D4AF37]">
-              {cartCount}
-            </span>
-          )}
         </Button>
 
-        <button aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open} className="rounded-xl border border-[#D4AF37]/25 p-2 text-[#D4AF37] md:hidden" onClick={() => setOpen(!open)}>
+        <a href="#checkout" aria-label={`Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
+          className="ml-auto flex shrink-0 items-center gap-2 rounded-full border border-[#D4AF37]/40 px-3 py-2.5 text-sm font-semibold text-[#D4AF37] transition hover:bg-[#D4AF37]/10 sm:px-4 md:ml-0">
+          <ShoppingBag size={17} /> <span className="hidden sm:inline">Cart</span>
+          {cartCount > 0 && (
+            <span className="rounded-full bg-[#D4AF37] px-2 py-0.5 text-xs text-black">{cartCount}</span>
+          )}
+        </a>
+
+        <button aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open} className="shrink-0 rounded-xl border border-[#D4AF37]/25 p-2 text-[#D4AF37] md:hidden" onClick={() => setOpen(!open)}>
           {open ? <X /> : <Menu />}
         </button>
       </div>
@@ -186,6 +190,7 @@ function Header({ cartCount, page, onTryChatbot }) {
             <a href="#home" onClick={() => setOpen(false)}>Home</a>
             <a href="#products" onClick={() => setOpen(false)}>Products</a>
             <button type="button" className="text-left" onClick={() => { setOpen(false); onTryChatbot(); }}>Support</button>
+            <a href="#checkout" onClick={() => setOpen(false)}>Cart</a>
             <a href="#admin" onClick={() => setOpen(false)}>Admin</a>
           </div>
         </div>
@@ -432,10 +437,10 @@ function Products({ products, onAddToCart }) {
                       <p className="text-[10px] uppercase tracking-[.16em] text-[#9E998F]">Price</p>
                       <p className="mt-0.5 text-xl font-bold tracking-tight text-[#F1D37E]">{product.price}</p>
                     </div>
-                    <button type="button" onClick={() => onAddToCart(product)}
-                      aria-label={`Add ${product.name} to cart`}
+                    <button type="button" onClick={() => onAddToCart(product)} disabled={product.in_stock === false}
+                      aria-label={product.in_stock === false ? `${product.name} is out of stock` : `Add ${product.name} to cart`}
                       className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#D4AF37] px-4 py-3 text-xs font-semibold text-[#18130A] shadow-lg shadow-black/20 transition hover:bg-[#F0D681] active:scale-95 sm:px-5 sm:text-sm">
-                      <ShoppingBag size={16} /> Add to cart
+                      <ShoppingBag size={16} /> {product.in_stock === false ? "Out of stock" : "Add to cart"}
                     </button>
                   </div>
                 </div>
@@ -843,11 +848,33 @@ function HowItWorks() {
 }
 
 export default function ShemarCollectionChatbotDemo() {
-  const [cartCount, setCartCount] = useState(0);
+  // Cart: product id -> quantity, kept in this browser between visits.
+  const [cart, setCart] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("shemar_cart") || "{}") || {}; } catch { return {}; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem("shemar_cart", JSON.stringify(cart)); } catch { /* The cart then lasts until the page is reloaded. */ }
+  }, [cart]);
+  const cartCount = Object.values(cart).reduce((sum, quantity) => sum + quantity, 0);
+  const setQuantity = (id, quantity) => setCart((current) => {
+    const next = { ...current };
+    if (quantity > 0) next[id] = Math.min(quantity, 20);
+    else delete next[id];
+    return next;
+  });
+  // Paystack sends the customer back to the site with ?reference=... in the address.
+  const [paymentReference, setPaymentReference] = useState(
+    () => new URLSearchParams(window.location.search).get("reference") || ""
+  );
+  const pageFromAddress = () => (
+    window.location.hash === "#admin" ? "admin" : window.location.hash === "#checkout" ? "checkout" : "store"
+  );
   const [chatOpen, setChatOpen] = useState(false);
   const [cartNotice, setCartNotice] = useState("");
   const [faqs, setFaqs] = useState(knowledgeBase);
-  const [products, setProducts] = useState(seedProducts);
+  const [products, setProducts] = useState(() => seedProducts.map((product) => ({
+    ...product, price_kobo: Number(product.price.replace(/[^0-9]/g, "")) * 100, in_stock: true,
+  })));
   // The site keeps working on its built-in FAQs and catalogue when the server cannot be reached.
   const loadFaqs = () => api.faqs().then((rows) => rows.length && setFaqs(rows)).catch(() => {});
   const loadProducts = () => api.products().then((rows) => rows.length && setProducts(rows.map((row) => ({
@@ -856,9 +883,9 @@ export default function ShemarCollectionChatbotDemo() {
     image: productImages[row.image] || (/^(https:\/\/|\/)/.test(row.image || "") ? row.image : null),
   })))).catch(() => {});
   useEffect(() => { loadFaqs(); loadProducts(); }, []);
-  const [page, setPage] = useState(() => (window.location.hash === "#admin" ? "admin" : "store"));
+  const [page, setPage] = useState(() => (paymentReference ? "checkout" : pageFromAddress()));
   useEffect(() => {
-    const onHashChange = () => setPage(window.location.hash === "#admin" ? "admin" : "store");
+    const onHashChange = () => setPage(pageFromAddress());
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
@@ -869,7 +896,8 @@ export default function ShemarCollectionChatbotDemo() {
     else window.scrollTo(0, 0);
   }, [page]);
   const addToCart = (product) => {
-    setCartCount((count) => count + 1);
+    if (product.in_stock === false) return;
+    setQuantity(product.id, (cart[product.id] || 0) + 1);
     setCartNotice(`${product.name} added to cart`);
     window.setTimeout(() => setCartNotice(""), 2200);
   };
@@ -879,6 +907,14 @@ export default function ShemarCollectionChatbotDemo() {
       <Header cartCount={cartCount} page={page} onTryChatbot={() => setChatOpen(true)} />
       {page === "admin" ? (
         <Admin onFaqsChanged={loadFaqs} onProductsChanged={loadProducts} />
+      ) : page === "checkout" ? (
+        <Checkout products={products} cart={cart} setQuantity={setQuantity} clearCart={() => setCart({})}
+          paymentReference={paymentReference}
+          onPaymentChecked={() => {
+            // Drop ?reference=... so a reload does not check the same payment again.
+            window.history.replaceState(null, "", window.location.pathname + "#checkout");
+            setPaymentReference("");
+          }} />
       ) : (
         <>
           <Hero products={products} onTryChatbot={() => setChatOpen(true)} onAddToCart={addToCart} />

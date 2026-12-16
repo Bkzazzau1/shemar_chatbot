@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import gemini, schemas
+from .. import gemini, paystack, schemas
 from ..db import get_db
 from ..models import Conversation, Escalation, Faq, Feedback, Product
 from ..security import limit
@@ -20,6 +20,12 @@ def all_faqs(db: Session) -> list[Faq]:
 
 def visible_products(db: Session) -> list[Product]:
     return list(db.scalars(select(Product).where(Product.active).order_by(Product.position, Product.id)))
+
+
+@router.get("/config")
+def config():
+    """What the site needs to know before it shows the checkout."""
+    return {"payments": paystack.enabled()}
 
 
 @router.get("/faqs", response_model=list[schemas.FaqOut])

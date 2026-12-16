@@ -80,7 +80,7 @@
    "pay on delivery",
    "payment on delivery"
   ],
-  "answer": "This demonstration describes bank transfer and card payment as possible shop options. No real payment is accepted here. The shop must confirm the payment methods available for your order and destination."
+  "answer": "When online payment is available, you pay securely at checkout after placing your order. Otherwise the Shemar team contacts you after you order to arrange payment. Never share card details, PINs or passwords in this chat."
  },
  {
   "intent": "return_policy",
@@ -125,7 +125,7 @@
    "cart",
    "checkout"
   ],
-  "answer": "You can browse the collection and click Add to cart to try the shopping interface. This demonstration does not have a live checkout or take payments. For a real order, please use the shop's verified channel."
+  "answer": "Browse the collection, click Add to cart, then open your cart and choose Checkout. Enter your name, phone number, email and delivery address to place the order. You will get an order reference to quote if you contact us."
  },
  {
   "intent": "tracking",
@@ -447,7 +447,7 @@
    "cart error",
    "checkout error"
   ],
-  "answer": "This storefront demonstrates adding products to a cart counter, but it does not process real checkouts. Please use the merchant's verified shop for orders and payments."
+  "answer": "Sorry you are having trouble at checkout. Please check that your name, phone number, email and delivery address are filled in, then try again. If it still fails, use Request human support here and leave your phone number so the Shemar team can help."
  },
  {
   "intent": "gift_delivery",

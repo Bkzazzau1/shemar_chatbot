@@ -45,7 +45,7 @@ export const knowledgeBase = [
     intent: "payment",
     keywords: ["payment", "pay", "card", "transfer", "bank", "cash", "pos", "pay on delivery", "payment on delivery"],
     answer:
-      "This demonstration describes bank transfer and card payment as possible shop options. No real payment is accepted here. The shop must confirm the payment methods available for your order and destination.",
+      "When online payment is available, you pay securely at checkout after placing your order. Otherwise the Shemar team contacts you after you order to arrange payment. Never share card details, PINs or passwords in this chat.",
   },
   {
     intent: "return_policy",
@@ -69,7 +69,7 @@ export const knowledgeBase = [
     intent: "order",
     keywords: ["order", "buy", "place", "purchase", "cart", "checkout"],
     answer:
-      "You can browse the collection and click Add to cart to try the shopping interface. This demonstration does not have a live checkout or take payments. For a real order, please use the shop's verified channel.",
+      "Browse the collection, click Add to cart, then open your cart and choose Checkout. Enter your name, phone number, email and delivery address to place the order. You will get an order reference to quote if you contact us.",
   },
   {
     intent: "tracking",
@@ -208,7 +208,7 @@ export const knowledgeBase = [
   { intent: "pay_on_delivery", keywords: ["pay on delivery", "cash on delivery", "payment on delivery", "pay when it arrives"], answer: "Payment on delivery depends on the merchant and destination. It is mentioned in this demo's sample policies, but confirm whether it is offered for a real order before relying on it." },
   { intent: "wrong_item", keywords: ["wrong item", "incorrect item", "wrong colour sent", "wrong size sent", "sent the wrong item"], answer: "Sorry if an order arrives different from what you selected. Keep the packaging and order details, take a clear photo and contact the shop through its verified support channel for an exchange review." },
   { intent: "damaged_item", keywords: ["arrived damaged", "damaged package", "item is damaged", "defective product", "torn dress"], answer: "If an item arrives damaged, keep the packaging, take photos of the problem and contact the seller promptly with the order reference. This demo cannot create a real return ticket." },
-  { intent: "checkout_support", keywords: ["checkout not working", "cannot checkout", "can't checkout", "cart error", "checkout error"], answer: "This storefront demonstrates adding products to a cart counter, but it does not process real checkouts. Please use the merchant's verified shop for orders and payments." },
+  { intent: "checkout_support", keywords: ["checkout not working", "cannot checkout", "can't checkout", "cart error", "checkout error"], answer: "Sorry you are having trouble at checkout. Please check that your name, phone number, email and delivery address are filled in, then try again. If it still fails, use Request human support here and leave your phone number so the Shemar team can help." },
   { intent: "gift_delivery", keywords: ["send as a gift", "send to someone", "gift for someone", "deliver a gift"], answer: "A gift order would need the recipient's delivery arrangements confirmed by the shop. Gift wrapping is shown as a sample service, not a confirmed live order option." },
   { intent: "returns_eligibility", keywords: ["return after", "refund timeline", "return window", "how many days to return"], answer: "The demonstration FAQ refers to contacting support within 24 hours of delivery for an issue. Actual return eligibility and refund timing must be confirmed against the shop's current policies." },
   { intent: "store_pickup", keywords: ["can i collect", "pick up", "pickup", "collect in person", "self collection"], answer: "Collection arrangements depend on whether the shop has an active pickup location. This demo has no verified collection address, so confirm arrangements directly before travelling." },

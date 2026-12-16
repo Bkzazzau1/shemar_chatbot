@@ -1,0 +1,227 @@
+import { Minus, Plus, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { api, formatNaira } from "./api.js";
+
+const ORDER_KEY = "shemar_last_order";
+const input = "w-full rounded-lg border border-white/20 bg-black p-3 text-sm text-white outline-none placeholder:text-neutral-500 focus:border-[#D4AF37]";
+const goldButton = "rounded-full bg-[#D4AF37] px-6 py-3 text-sm font-semibold text-black transition hover:bg-[#F0D681] disabled:opacity-60";
+const panel = "rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-5";
+const offline = "Could not reach the server. Check your connection and try again.";
+const STATUS_TEXT = {
+  pending_payment: "Awaiting payment", paid: "Paid", processing: "Being prepared",
+  shipped: "On its way", delivered: "Delivered", cancelled: "Cancelled",
+};
+
+function readOrder() {
+  try { return JSON.parse(localStorage.getItem(ORDER_KEY) || "null"); } catch { return null; }
+}
+
+// The customer's latest order: shown after ordering, and again if they come back before paying.
+function OrderPanel({ order, payments, paymentFailed, busy, onPay, onDismiss }) {
+  const pending = order.status === "pending_payment";
+  return <div className={panel} aria-label="Your order">
+    <p className="text-xs font-semibold uppercase tracking-wider text-[#D4AF37]">
+      {order.status === "paid" ? "Payment received" : "Order placed"}
+    </p>
+    <h3 className="mt-2 text-2xl font-black">Order {order.reference}</h3>
+    <p className="mt-2 text-sm text-neutral-300">
+      {formatNaira(order.total_kobo)} · {STATUS_TEXT[order.status] || order.status}
+    </p>
+    <p className="mt-3 text-sm leading-6 text-neutral-400">
+      {order.status === "paid" && "Thank you! We have received your payment and will contact you about delivery."}
+      {pending && payments && (paymentFailed
+        ? "The payment was not completed, so you have not been charged for this order. You can try again."
+        : "Your order is saved. Pay now to confirm it.")}
+      {pending && payments === false && `Thank you! The Shemar team will contact you on ${order.phone} to arrange payment and delivery.`}
+      {!pending && order.status !== "paid" && "Thank you for shopping with Shemar Collection."}
+    </p>
+    <p className="mt-2 text-xs text-neutral-500">Keep the order reference; quote it if you contact us.</p>
+    <div className="mt-4 flex flex-wrap gap-3">
+      {pending && payments && <button type="button" className={goldButton} disabled={busy} onClick={onPay}>
+        {busy ? "Opening payment…" : paymentFailed ? "Try payment again" : "Pay now"}
+      </button>}
+      <a href="#products" className="rounded-full border border-white/25 px-6 py-3 text-sm">Continue shopping</a>
+      {!pending && <button type="button" className="text-sm text-neutral-400 underline" onClick={onDismiss}>Hide this order</button>}
+    </div>
+  </div>;
+}
+
+export default function Checkout({ products, cart, setQuantity, clearCart, paymentReference, onPaymentChecked }) {
+  const [order, setOrder] = useState(readOrder);
+  const [payments, setPayments] = useState(null);
+  const [checking, setChecking] = useState(Boolean(paymentReference));
+  const [paymentFailed, setPaymentFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [form, setForm] = useState({ customer_name: "", email: "", phone: "", address: "", note: "" });
+
+  const saveOrder = (value) => {
+    try {
+      if (value) localStorage.setItem(ORDER_KEY, JSON.stringify(value));
+      else localStorage.removeItem(ORDER_KEY);
+    } catch { /* The order is still shown until the page is reloaded. */ }
+    setOrder(value);
+  };
+
+  useEffect(() => {
+    api.config().then((value) => setPayments(value.payments)).catch(() => setPayments(false));
+  }, []);
+
+  // Back from the payment page: ask the server whether the payment went through.
+  useEffect(() => {
+    if (!paymentReference) return;
+    api.verifyPayment(paymentReference)
+      .then((result) => {
+        const saved = readOrder();
+        const paid = result.order_status !== "pending_payment";
+        if (saved?.reference === result.order_reference) {
+          saveOrder({ ...saved, status: result.order_status });
+          setPaymentFailed(!paid);
+        } else {
+          // The order was placed in another browser, so its details are not saved here.
+          setNotice(paid
+            ? `Payment received for order ${result.order_reference}. Thank you!`
+            : `The payment for order ${result.order_reference} was not completed, so you have not been charged.`);
+        }
+      })
+      .catch((e) => setError(e.status === 404 ? "We could not find that payment." : offline))
+      .finally(() => { setChecking(false); onPaymentChecked(); });
+  }, [paymentReference]);
+
+  // An order from an earlier visit may have been paid or updated since.
+  useEffect(() => {
+    const saved = readOrder();
+    if (paymentReference || !saved) return;
+    api.getOrder(saved.reference, saved.email)
+      .then((fresh) => saveOrder({ ...saved, status: fresh.status }))
+      .catch(() => {});
+  }, []);
+
+  const lines = Object.entries(cart)
+    .map(([id, quantity]) => ({ product: products.find((p) => String(p.id) === id), quantity }))
+    .filter((line) => line.product);
+  const total = lines.reduce((sum, { product, quantity }) => sum + product.price_kobo * quantity, 0);
+  const unavailable = lines.filter(({ product }) => product.in_stock === false);
+
+  const pay = async (target) => {
+    setBusy(true);
+    setError("");
+    try {
+      const started = await api.payOrder(target.reference, target.email);
+      window.location.assign(started.authorization_url);
+    } catch (e) {
+      setError(e.status ? e.message : offline);
+      setBusy(false);
+    }
+  };
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const placed = await api.createOrder({
+        customer_name: form.customer_name.trim(), email: form.email.trim(), phone: form.phone.trim(),
+        address: form.address.trim(), note: form.note.trim() || null,
+        items: lines.map(({ product, quantity }) => ({ product_id: product.id, quantity })),
+      });
+      const saved = { reference: placed.reference, email: form.email.trim(), phone: form.phone.trim(),
+        total_kobo: placed.total_kobo, status: placed.status };
+      saveOrder(saved);
+      setPaymentFailed(false);
+      clearCart();
+      window.scrollTo(0, 0);
+      if (payments) await pay(saved);
+      else setBusy(false);
+    } catch (e) {
+      setError(e.status ? e.message : offline);
+      setBusy(false);
+    }
+  };
+
+  const field = (name, label, props = {}) => <label className="block text-xs text-neutral-400">
+    {label}
+    <input className={`mt-1 ${input}`} value={form[name]} required
+      onChange={(e) => setForm((x) => ({ ...x, [name]: e.target.value }))} {...props} />
+  </label>;
+
+  return <section id="checkout" className="min-h-[calc(100vh-81px)] bg-[#070707] py-16 text-white">
+    <div className="mx-auto max-w-5xl px-4">
+      <a href="#products" className="mb-6 inline-flex items-center gap-2 text-sm text-neutral-400 hover:text-[#D4AF37]">← Back to store</a>
+      <p className="font-semibold uppercase tracking-wider text-[#D4AF37]">Shemar Collection</p>
+      <h2 className="mt-3 text-3xl font-black">Your cart</h2>
+
+      {checking && <p className="mt-6 text-sm text-neutral-300" role="status">Checking your payment…</p>}
+      {error && <p className="mt-6 rounded-xl border border-red-400/40 bg-red-950/40 p-3 text-sm text-red-200" role="alert">{error}</p>}
+      {notice && <p className="mt-6 rounded-xl border border-[#D4AF37]/30 bg-[#D4AF37]/10 p-3 text-sm text-[#F4E5BD]" role="status">{notice}</p>}
+      {order && !checking && <div className="mt-6">
+        <OrderPanel order={order} payments={payments} paymentFailed={paymentFailed} busy={busy}
+          onPay={() => pay(order)} onDismiss={() => saveOrder(null)} />
+      </div>}
+
+      {!lines.length && !order && !checking && !notice && <div className="mt-8">
+        <p className="text-sm text-neutral-400">Your cart is empty.</p>
+        <a href="#products" className={`mt-4 inline-block ${goldButton}`}>Browse the collection</a>
+      </div>}
+
+      {lines.length > 0 && <div className="mt-8 grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+        <div className={panel}>
+          <h3 className="text-lg font-bold">Items</h3>
+          <ul className="mt-4 divide-y divide-white/10">
+            {lines.map(({ product, quantity }) => <li key={product.id} className="flex items-center gap-3 py-4">
+              {product.image
+                ? <img src={product.image} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
+                : <div className="h-16 w-16 shrink-0 rounded-xl bg-[#D4AF37]/10" />}
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">{product.name}</p>
+                <p className="text-sm text-[#F1D37E]">{formatNaira(product.price_kobo)}</p>
+                {product.in_stock === false && <p className="text-xs text-red-300">Out of stock. Remove it to continue.</p>}
+              </div>
+              <div className="flex items-center gap-1">
+                <button type="button" aria-label={`One less ${product.name}`} className="rounded-lg border border-white/20 p-2"
+                  onClick={() => setQuantity(product.id, quantity - 1)}><Minus size={14} /></button>
+                <span className="w-7 text-center text-sm" aria-label={`Quantity of ${product.name}`}>{quantity}</span>
+                <button type="button" aria-label={`One more ${product.name}`} className="rounded-lg border border-white/20 p-2 disabled:opacity-40"
+                  disabled={quantity >= 20} onClick={() => setQuantity(product.id, quantity + 1)}><Plus size={14} /></button>
+                <button type="button" aria-label={`Remove ${product.name}`} className="ml-1 rounded-lg p-2 text-neutral-400 hover:text-red-300"
+                  onClick={() => setQuantity(product.id, 0)}><Trash2 size={16} /></button>
+              </div>
+            </li>)}
+          </ul>
+          <div className="mt-4 flex items-center justify-between border-t border-[#D4AF37]/20 pt-4">
+            <span className="text-sm text-neutral-300">Total</span>
+            <span className="text-2xl font-black text-[#D4AF37]">{formatNaira(total)}</span>
+          </div>
+          <p className="mt-2 text-xs leading-5 text-neutral-500">Delivery is not included. The fee depends on your location and the Shemar team will confirm it with you.</p>
+        </div>
+
+        <form onSubmit={submit} className={`${panel} space-y-4`}>
+          <h3 className="text-lg font-bold">Delivery details</h3>
+          {field("customer_name", "Full name", { autoComplete: "name", minLength: 2, maxLength: 120 })}
+          {field("phone", "Phone number", { type: "tel", autoComplete: "tel", pattern: "\\+?[0-9 ()\\-]{7,30}", title: "Enter a phone number, for example 0801 234 5678", maxLength: 30 })}
+          {field("email", "Email", { type: "email", autoComplete: "email", maxLength: 200 })}
+          <label className="block text-xs text-neutral-400">
+            Delivery address
+            <textarea className={`mt-1 ${input}`} rows={3} required minLength={5} maxLength={500} autoComplete="street-address"
+              value={form.address} onChange={(e) => setForm((x) => ({ ...x, address: e.target.value }))} />
+          </label>
+          <label className="block text-xs text-neutral-400">
+            Note for the shop (optional)
+            <textarea className={`mt-1 ${input}`} rows={2} maxLength={500} placeholder="Size, colour or delivery instructions"
+              value={form.note} onChange={(e) => setForm((x) => ({ ...x, note: e.target.value }))} />
+          </label>
+          <button type="submit" className={`w-full ${goldButton}`} disabled={busy || payments === null || unavailable.length > 0}>
+            {busy ? "Placing your order…" : payments ? `Place order and pay ${formatNaira(total)}` : "Place order"}
+          </button>
+          <p className="text-xs leading-5 text-neutral-500">
+            {payments
+              ? "You will pay securely on Paystack's page. We never see your card details."
+              : "No payment is taken now. The Shemar team will contact you to arrange payment and delivery."}
+          </p>
+        </form>
+      </div>}
+    </div>
+  </section>;
+}

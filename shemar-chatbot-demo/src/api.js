@@ -52,6 +52,14 @@ export const api = {
   feedback: (body) => request("/feedback", { method: "POST", body }),
   escalate: (body) => request("/escalations", { method: "POST", body }),
 
+  config: () => request("/config"),
+  createOrder: (body) => request("/orders", { method: "POST", body }),
+  getOrder: (reference, email) =>
+    request(`/orders/${encodeURIComponent(reference)}?email=${encodeURIComponent(email)}`),
+  payOrder: (reference, email) =>
+    request(`/orders/${encodeURIComponent(reference)}/pay`, { method: "POST", body: { email } }),
+  verifyPayment: (paymentReference) => request(`/payments/verify/${encodeURIComponent(paymentReference)}`),
+
   login: (username, password) => request("/admin/login", { method: "POST", body: { username, password } }),
   changePassword: (token, current_password, new_password) =>
     request("/admin/password", { method: "POST", token, body: { current_password, new_password } }),

@@ -232,6 +232,12 @@ def charge(reference, amount, status="success", currency="NGN"):
                                                 "currency": currency, "status": status, "channel": "card"}}
 
 
+def test_config_reports_whether_payment_is_on(client):
+    assert client.get("/config").json() == {"payments": False}
+    get_settings().paystack_secret_key = "sk_test_secret"
+    assert client.get("/config").json() == {"payments": True}
+
+
 def test_payment_is_off_without_a_key(client):
     reference = order(client).json()["reference"]
     assert client.post(f"/orders/{reference}/pay", json={"email": "amina@example.com"}).status_code == 503
