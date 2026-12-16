@@ -1,10 +1,11 @@
 from datetime import datetime
 from typing import Annotated, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator
 
 Text = lambda low, high: Annotated[str, StringConstraints(strip_whitespace=True, min_length=low, max_length=high)]
 SessionId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9-]{8,64}$")]
+MAX_SPIN_PHOTOS = 72
 ORDER_STATUSES = ("pending_payment", "paid", "processing", "shipped", "delivered", "cancelled")
 
 
@@ -32,6 +33,7 @@ class ProductIn(BaseModel):
     rating: Optional[float] = Field(default=None, ge=0, le=5)
     image: Optional[Text(1, 500)] = None
     image_back: Optional[Text(1, 500)] = None
+    spin_images: Annotated[list[Text(1, 500)], Field(max_length=MAX_SPIN_PHOTOS)] = []
     in_stock: bool = True
     active: bool = True
 
@@ -44,7 +46,13 @@ class ProductOut(Out):
     rating: Optional[float]
     image: Optional[str]
     image_back: Optional[str]
+    spin_images: list[str]
     in_stock: bool
+
+    @field_validator("spin_images", mode="before")
+    @classmethod
+    def no_spin_photos_yet(cls, value):
+        return value or []
 
 
 class AdminProductOut(ProductOut):

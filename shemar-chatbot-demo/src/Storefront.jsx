@@ -60,52 +60,91 @@ export function Piece({ product, eager = false }) {
   </svg>;
 }
 
-// The piece on the product page. Dragging it sideways turns it round to show the back.
+// The piece on the product page, on a turntable: drag it sideways to spin it all the way
+// round, or let it spin by itself. With photos taken in a circle round the piece
+// (spin_images) the spin steps through them; otherwise the front and back photos turn as a card.
+const MIN_SPIN_PHOTOS = 4;
+const SPIN_SPEED = 0.05;  // Degrees per millisecond: a full turn in about seven seconds.
+
 function Turntable({ product }) {
+  const frames = product.spin_images?.length >= MIN_SPIN_PHOTOS ? product.spin_images : null;
   const [angle, setAngle] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const [spinning, setSpinning] = useState(false);
+  const [target, setTarget] = useState(null);  // The angle a Front or Back press is turning to.
+  const current = useRef(0);
   const drag = useRef(null);
-  useEffect(() => { setAngle(0); }, [product.id]);
+  const move = (value) => { current.current = value; setAngle(value); };
+  useEffect(() => { move(0); setSpinning(false); setTarget(null); }, [product.id]);
 
-  const nearestSide = (value) => Math.round(value / 180) * 180;
-  const showingBack = Math.abs(nearestSide(angle) / 180) % 2 === 1;
-  const turnTo = (back) => setAngle((value) => {
-    const side = nearestSide(value);
-    return (Math.abs(side / 180) % 2 === 1) === back ? side : side + 180;
-  });
-  const release = () => {
-    if (!drag.current) return;
-    drag.current = null;
-    setDragging(false);
-    setAngle(nearestSide);
+  useEffect(() => {
+    if (dragging || (!spinning && target === null)) return undefined;
+    let last = performance.now();
+    let frame = requestAnimationFrame(function tick(now) {
+      const elapsed = Math.min(now - last, 50);
+      last = now;
+      if (target === null) {
+        move(current.current + elapsed * SPIN_SPEED);
+      } else {
+        const left = target - current.current;
+        const step = elapsed * Math.max(0.08, Math.abs(left) * 0.009);  // Quick at first, easing in.
+        if (Math.abs(left) <= step) { move(target); setTarget(null); return; }
+        move(current.current + Math.sign(left) * step);
+      }
+      frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [dragging, spinning, target]);
+
+  const turned = ((angle % 360) + 360) % 360;
+  const showingBack = turned > 90 && turned < 270;
+  const turnTo = (back) => {
+    const side = back ? 180 : 0;
+    setSpinning(false);
+    setTarget(side + Math.round((current.current - side) / 360) * 360);
   };
+  const release = () => { drag.current = null; setDragging(false); };
+  const onKeyDown = (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    event.stopPropagation();  // Otherwise the arrow keys would also move on to the next piece.
+    setSpinning(false); setTarget(null);
+    move(current.current + (event.key === "ArrowRight" ? 15 : -15));
+  };
+  const shownFrame = frames ? Math.round((turned / 360) * frames.length) % frames.length : 0;
+  const pill = (on) => `rounded-full px-5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] transition ${on ? "bg-[#D4AF37] text-black" : "text-neutral-300 hover:text-[#D4AF37]"}`;
 
   return <>
-    <div className={`shemar-turn ${dragging ? "is-dragging" : ""}`}
+    <div className={`shemar-turn ${dragging ? "is-dragging" : ""}`} tabIndex={0} role="img" onKeyDown={onKeyDown}
+      aria-label={`${product.name}, turned ${Math.round(turned)} degrees. Drag or use the left and right arrow keys to spin it.`}
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
-        drag.current = { x: event.clientX, start: angle };
-        setDragging(true);
+        drag.current = { x: event.clientX, start: current.current };
+        setSpinning(false); setTarget(null); setDragging(true);
       }}
-      onPointerMove={(event) => { if (drag.current) setAngle(drag.current.start + (event.clientX - drag.current.x) * 0.7); }}
+      onPointerMove={(event) => { if (drag.current) move(drag.current.start + (event.clientX - drag.current.x) * 0.7); }}
       onPointerUp={release} onPointerCancel={release}>
-      <div className="shemar-turn-inner" style={{ transform: `rotateY(${angle}deg)` }}>
-        <span className="shemar-face"><Piece product={product} eager /></span>
-        <span className={`shemar-face shemar-face-back ${product.image_back ? "" : "shemar-face-unseen"}`}>
-          <Piece product={product.image_back ? { ...product, image: product.image_back } : product} eager />
-          {product.image && !product.image_back && <span className="shemar-face-note">Back photo coming soon</span>}
-        </span>
-      </div>
+      {frames
+        ? <div className="shemar-turn-inner" data-frame={shownFrame}>
+          {frames.map((src, index) => <span key={src} className={`shemar-face ${index === shownFrame ? "" : "shemar-face-hidden"}`}>
+            <Piece product={{ ...product, image: src }} eager />
+          </span>)}
+        </div>
+        : <div className="shemar-turn-inner" style={{ transform: `rotateY(${angle}deg)` }}>
+          <span className="shemar-face"><Piece product={product} eager /></span>
+          <span className={`shemar-face shemar-face-back ${product.image_back ? "" : "shemar-face-unseen"}`}>
+            <Piece product={product.image_back ? { ...product, image: product.image_back } : product} eager />
+            {product.image && !product.image_back && <span className="shemar-face-note">Back photo coming soon</span>}
+          </span>
+        </div>}
     </div>
     <div className="mt-4 flex flex-col items-center gap-2">
-      <div className="flex rounded-full border border-[#D4AF37]/40 p-1" role="group" aria-label="Side of the piece shown">
-        {[["Front", false], ["Back", true]].map(([label, back]) => <button key={label} type="button" aria-pressed={showingBack === back}
-          onClick={() => turnTo(back)}
-          className={`rounded-full px-5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] transition ${showingBack === back ? "bg-[#D4AF37] text-black" : "text-neutral-300 hover:text-[#D4AF37]"}`}>
-          {label}
-        </button>)}
+      <div className="flex rounded-full border border-[#D4AF37]/40 p-1" role="group" aria-label="Turn the piece">
+        <button type="button" aria-pressed={!spinning && !showingBack} onClick={() => turnTo(false)} className={pill(!spinning && !showingBack)}>Front</button>
+        <button type="button" aria-pressed={!spinning && showingBack} onClick={() => turnTo(true)} className={pill(!spinning && showingBack)}>Back</button>
+        <button type="button" aria-pressed={spinning} onClick={() => { setTarget(null); setSpinning((on) => !on); }} className={pill(spinning)}>{spinning ? "Stop" : "Spin 360°"}</button>
       </div>
-      <p className="text-[11px] text-neutral-500">Drag the piece to turn it</p>
+      <p className="text-[11px] text-neutral-500">Drag the piece to spin it all the way round</p>
     </div>
   </>;
 }

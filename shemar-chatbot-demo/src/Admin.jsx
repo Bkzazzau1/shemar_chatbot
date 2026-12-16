@@ -14,9 +14,11 @@ const VIEWS = {
   FAQs: "faqs", Conversations: "conversations", Feedback: "feedback",
   "Support requests": "escalations", Products: "products", Delivery: "delivery-zones", Orders: "orders",
 };
+const MIN_SPIN_PHOTOS = 4;
+const MAX_SPIN_PHOTOS = 72;
 const emptyFaq = { intent: "", keywords: "", answer: "" };
 const emptyZone = { name: "", fee: "" };
-const emptyProduct = { name: "", category: "", price: "", image: "", image_back: "", in_stock: true, active: true };
+const emptyProduct = { name: "", category: "", price: "", image: "", image_back: "", spin_images: [], in_stock: true, active: true };
 
 function Login({ onToken }) {
   const [form, setForm] = useState({ username: "", password: "" });
@@ -85,6 +87,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
   const [zoneForm, setZoneForm] = useState(emptyZone);
   const [showPassword, setShowPassword] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [spinProgress, setSpinProgress] = useState("");
 
   const saveToken = (value) => {
     try {
@@ -162,6 +165,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
       name: productForm.name.trim(), category: productForm.category.trim(),
       price_kobo: Math.round(naira * 100), image: productForm.image.trim() || null,
       image_back: productForm.image_back.trim() || null,
+      spin_images: productForm.spin_images,
       in_stock: productForm.in_stock, active: productForm.active,
       rating: shown?.find((p) => p.id === editing)?.rating ?? null,
     };
@@ -195,6 +199,35 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
       setError("That file could not be read as a photo. Choose a PNG, JPEG or WebP image.");
     } finally {
       setUploading(false);
+    }
+  };
+
+  // Photos taken in a circle round the piece. They are put in file-name order (1, 2, … 10, 11),
+  // which is the order they are shown in as the customer spins the piece.
+  const uploadSpinPhotos = async (event) => {
+    const files = [...event.target.files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    event.target.value = "";
+    if (!files.length) return;
+    if (files.length < MIN_SPIN_PHOTOS || files.length > MAX_SPIN_PHOTOS) {
+      setError(`Choose between ${MIN_SPIN_PHOTOS} and ${MAX_SPIN_PHOTOS} photos for the 360° spin. You chose ${files.length}.`); return;
+    }
+    setUploading(true);
+    setError("");
+    try {
+      const urls = [];
+      for (const file of files) {
+        setSpinProgress(`${urls.length + 1} of ${files.length}`);
+        const { blob, cutout } = await preparePhoto(file);
+        const saved = await run(() => api.uploadPhoto(token, blob));
+        if (!saved) return;  // run() has already shown why; the old spin photos are kept.
+        urls.push(saved.url + (cutout ? "#cutout" : ""));
+      }
+      setProductForm((x) => ({ ...x, spin_images: urls }));
+    } catch {
+      setError("One of those files could not be read as a photo. Choose PNG, JPEG or WebP images.");
+    } finally {
+      setUploading(false);
+      setSpinProgress("");
     }
   };
 
@@ -263,6 +296,17 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
           </>}
           {side === "back" && <span className="text-xs text-neutral-500">Customers turn the piece round on its page to see the back.</span>}
         </div>)}
+        <div className="flex flex-wrap items-center gap-3 md:col-span-5">
+          <label className={`${plainButton} cursor-pointer ${uploading ? "opacity-60" : ""}`}>
+            {spinProgress ? `Uploading ${spinProgress}…` : `${productForm.spin_images.length ? "Replace" : "Upload"} 360° photos`}
+            <input type="file" multiple accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={uploading} onChange={uploadSpinPhotos} />
+          </label>
+          {productForm.spin_images.length > 0 && <>
+            <span className="text-xs text-neutral-300">{productForm.spin_images.length} photos in the spin</span>
+            <button type="button" className="text-xs text-red-300 underline" onClick={() => setProductForm((x) => ({ ...x, spin_images: [] }))}>Remove 360° photos</button>
+          </>}
+          <span className="text-xs text-neutral-500">Choose {MIN_SPIN_PHOTOS} to {MAX_SPIN_PHOTOS} photos taken in a circle round the piece, named in order (1, 2, 3…), starting from the front. Press Save afterwards.</span>
+        </div>
         <p className="text-xs text-neutral-500 md:col-span-5">PNG, JPEG or WebP. Photos with a transparent background look best. Press Save after uploading.</p>
         <label className="flex items-center gap-2 text-xs text-neutral-300"><input type="checkbox" checked={productForm.in_stock}
           onChange={(e) => setProductForm((x) => ({ ...x, in_stock: e.target.checked }))} /> In stock</label>
@@ -309,7 +353,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
             <p className="mt-2">{formatNaira(row.price_kobo)}</p>
             <button className="mt-3 text-[#D4AF37] underline" onClick={() => {
               setEditing(row.id); setError("");
-              setProductForm({ name: row.name, category: row.category, price: String(row.price_kobo / 100), image: row.image || "", image_back: row.image_back || "", in_stock: row.in_stock, active: row.active });
+              setProductForm({ name: row.name, category: row.category, price: String(row.price_kobo / 100), image: row.image || "", image_back: row.image_back || "", spin_images: row.spin_images || [], in_stock: row.in_stock, active: row.active });
             }}>Edit</button>
           </>}
           {view === "Delivery" && <>

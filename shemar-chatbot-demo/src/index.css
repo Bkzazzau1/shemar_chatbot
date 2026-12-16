@@ -204,9 +204,10 @@ a, button, input, textarea, select { -webkit-tap-highlight-color: transparent; }
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  transition: transform .75s cubic-bezier(.2,.8,.2,1);
 }
-.shemar-turn.is-dragging .shemar-turn-inner { transition: none; }
+.shemar-turn:focus-visible { outline: 1px solid rgba(212,175,55,.6); outline-offset: 6px; }
+/* Spin photos are all kept loaded and stacked; only the one for the current angle shows. */
+.shemar-face-hidden { visibility: hidden; }
 .shemar-face {
   position: absolute;
   inset: 0;

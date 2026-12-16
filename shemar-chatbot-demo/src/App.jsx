@@ -609,6 +609,7 @@ function Shop() {
     price: formatNaira(row.price_kobo),
     image: productImages[row.image] || (/^(https:\/\/|\/)/.test(row.image || "") ? row.image : null),
     image_back: /^(https:\/\/|\/)/.test(row.image_back || "") ? row.image_back : null,
+    spin_images: (row.spin_images || []).filter((src) => /^(https:\/\/|\/)/.test(src)),
   })))).catch(() => {});
   useEffect(() => { loadFaqs(); loadProducts(); }, []);
   const [page, setPage] = useState(() => (paymentReference ? "checkout" : pageFromAddress()));
