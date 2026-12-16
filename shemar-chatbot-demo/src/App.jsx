@@ -156,9 +156,6 @@ function Header({ cartCount, page, onTryChatbot }) {
           <a href="#track" className={page === "track" ? "text-[#D4AF37]" : "hover:text-[#D4AF37]"}>
             Track order
           </a>
-          <a href="#admin" className={page === "admin" ? "text-[#D4AF37]" : "hover:text-[#D4AF37]"}>
-            Admin
-          </a>
         </nav>
 
         <a href="#checkout" aria-label={`Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
@@ -182,7 +179,6 @@ function Header({ cartCount, page, onTryChatbot }) {
             <button type="button" className="text-left" onClick={() => { setOpen(false); onTryChatbot(); }}>Support</button>
             <a href="#checkout" onClick={() => setOpen(false)}>Cart</a>
             <a href="#track" onClick={() => setOpen(false)}>Track order</a>
-            <a href="#admin" onClick={() => setOpen(false)}>Admin</a>
           </div>
         </div>
       )}
@@ -539,7 +535,41 @@ function ChatbotWidget({ open, setOpen, faqs, products }) {
   );
 }
 
-export default function ShemarCollectionChatbotDemo() {
+// The admin has its own address. The same build is served there and shows only the admin.
+const CONSOLE_URL = "https://console.shemar.store/";
+const SHOP_URL = "https://shemar.store/";
+const onConsole = window.location.hostname.startsWith("console.");
+const onLiveShop = /^(www\.)?shemar\.store$/.test(window.location.hostname);
+
+function ConsoleApp() {
+  return (
+    <div className="min-h-screen bg-black text-white">
+      <header className="shemar-header border-b border-[#D4AF37]/20">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37]">
+              <Crown size={23} />
+            </div>
+            <div className="min-w-0">
+              <h1 className="truncate text-xl font-black tracking-tight text-white">Shemar Collection</h1>
+              <p className="truncate text-xs text-[#D4AF37]">Admin console</p>
+            </div>
+          </div>
+          <a href={SHOP_URL} className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-300 hover:text-[#D4AF37]">View shop</a>
+        </div>
+      </header>
+      <Admin shopUrl={SHOP_URL} onFaqsChanged={() => {}} onProductsChanged={() => {}} />
+    </div>
+  );
+}
+
+export default function App() {
+  // An old link to the shop's #admin goes to the console.
+  if (onLiveShop && window.location.hash === "#admin") window.location.replace(CONSOLE_URL);
+  return onConsole ? <ConsoleApp /> : <Shop />;
+}
+
+function Shop() {
   // Cart: product id -> quantity, kept in this browser between visits.
   const [cart, setCart] = useState(() => {
     try { return JSON.parse(localStorage.getItem("shemar_cart") || "{}") || {}; } catch { return {}; }
@@ -582,7 +612,11 @@ export default function ShemarCollectionChatbotDemo() {
   useEffect(() => { loadFaqs(); loadProducts(); }, []);
   const [page, setPage] = useState(() => (paymentReference ? "checkout" : pageFromAddress()));
   useEffect(() => {
-    const onHashChange = () => { setPage(pageFromAddress()); setProductId(productFromAddress()); };
+    const onHashChange = () => {
+      // On the live shop the admin lives at the console address only.
+      if (onLiveShop && window.location.hash === "#admin") { window.location.replace(CONSOLE_URL); return; }
+      setPage(pageFromAddress()); setProductId(productFromAddress());
+    };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);

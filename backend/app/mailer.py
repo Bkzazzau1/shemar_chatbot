@@ -63,7 +63,7 @@ def order_alert(order: dict, paid: bool = False) -> None:
         f"Address: {order['address']}",
         f"Note: {order['note'] or 'none'}",
         "",
-        "Manage orders: https://shemar.store/#admin",
+        "Manage orders: https://console.shemar.store/",
     ])
     subject = f"{'Payment received' if paid else 'New order'}: {order['reference']} ({naira(order['total_kobo'])})"
     try:

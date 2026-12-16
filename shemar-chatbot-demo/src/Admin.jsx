@@ -70,7 +70,7 @@ function PasswordForm({ token, onDone }) {
   </form>;
 }
 
-export default function Admin({ onFaqsChanged, onProductsChanged }) {
+export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#home" }) {
   const [token, setToken] = useState(() => {
     try { return sessionStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; }
   });
@@ -125,7 +125,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged }) {
   useEffect(() => { clearForms(); load(); }, [load]);
 
   const intro = <>
-    <a href="#home" className="mb-6 inline-flex items-center gap-2 text-sm text-neutral-400 hover:text-[#D4AF37]">← Back to store</a>
+    <a href={shopUrl} className="mb-6 inline-flex items-center gap-2 text-sm text-neutral-400 hover:text-[#D4AF37]">← Back to store</a>
     <p className="font-semibold uppercase tracking-wider text-[#D4AF37]">Shemar Collection</p>
     <h2 className="mt-3 text-3xl font-black">Shop administration</h2>
   </>;
