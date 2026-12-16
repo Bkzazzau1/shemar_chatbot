@@ -71,8 +71,8 @@ function Hung({ product, hook = true }) {
   return <a href={`#product-${product.id}`} className="shemar-hung" aria-label={`${product.name}, ${product.price}`}>
     {hook && <Hook />}
     <span className="shemar-piece"><Piece product={product} /></span>
-    <span className="mt-3 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#EDE6D6]">{product.name}</span>
-    <span className="mt-1 block text-xs text-[#D4AF37]">
+    <span className="mt-4 block text-xs font-semibold uppercase tracking-[0.14em] text-[#EDE6D6] sm:text-sm">{product.name}</span>
+    <span className="mt-1.5 block text-sm text-[#D4AF37] sm:text-base">
       {product.price}{product.in_stock === false && <span className="text-neutral-500"> · Out of stock</span>}
     </span>
   </a>;
