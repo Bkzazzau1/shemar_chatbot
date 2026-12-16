@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, formatNaira } from "./api.js";
+import { api, formatNaira, preparePhoto } from "./api.js";
 
 const TOKEN_KEY = "shemar_admin_token";
 const input = "rounded-lg border border-white/20 bg-black p-2 text-sm text-white";
@@ -82,6 +82,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged }) {
   const [faqForm, setFaqForm] = useState(emptyFaq);
   const [productForm, setProductForm] = useState(emptyProduct);
   const [showPassword, setShowPassword] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   const saveToken = (value) => {
     try {
@@ -164,6 +165,24 @@ export default function Admin({ onFaqsChanged, onProductsChanged }) {
   };
 
   const shown = rows?.view === view ? rows.list : null;
+  const uploadPhoto = async (event) => {
+    const file = event.target.files[0];
+    event.target.value = "";  // So choosing the same file again still uploads it.
+    if (!file) return;
+    setUploading(true);
+    setError("");
+    try {
+      const { blob, cutout } = await preparePhoto(file);
+      const saved = await run(() => api.uploadPhoto(token, blob));
+      // "#cutout" tells the shop the photo has no background, so it is shown whole and unfaded.
+      if (saved) setProductForm((x) => ({ ...x, image: saved.url + (cutout ? "#cutout" : "") }));
+    } catch {
+      setError("That file could not be read as a photo. Choose a PNG, JPEG or WebP image.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const tiles = summary ? [
     ["Conversations", summary.conversations], ["FAQs", summary.faqs], ["Feedback", summary.feedback],
     ["Pending support requests", summary.pending_escalations], ["Products on sale", summary.products],
@@ -218,6 +237,17 @@ export default function Admin({ onFaqsChanged, onProductsChanged }) {
           onChange={(e) => setProductForm((x) => ({ ...x, image: e.target.value }))} className={input} />
         <div className="flex flex-col gap-2"><button type="submit" className={goldButton}>{editing ? "Save changes" : "Add product"}</button>
           <button type="button" onClick={clearForms} className={plainButton}>Clear</button></div>
+        <div className="flex flex-wrap items-center gap-3 md:col-span-5">
+          <label className={`${plainButton} cursor-pointer ${uploading ? "opacity-60" : ""}`}>
+            {uploading ? "Uploading…" : productForm.image ? "Replace photo" : "Upload photo"}
+            <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={uploading} onChange={uploadPhoto} />
+          </label>
+          {/^https:\/\//.test(productForm.image) && <>
+            <img src={productForm.image} alt="Product photo preview" className="h-16 w-16 rounded-lg border border-white/15 bg-black object-contain" />
+            <button type="button" className="text-xs text-red-300 underline" onClick={() => setProductForm((x) => ({ ...x, image: "" }))}>Remove photo</button>
+          </>}
+          <span className="text-xs text-neutral-500">PNG, JPEG or WebP. A photo with a transparent background looks best. Press Save after uploading.</span>
+        </div>
         <label className="flex items-center gap-2 text-xs text-neutral-300"><input type="checkbox" checked={productForm.in_stock}
           onChange={(e) => setProductForm((x) => ({ ...x, in_stock: e.target.checked }))} /> In stock</label>
         <label className="flex items-center gap-2 text-xs text-neutral-300"><input type="checkbox" checked={productForm.active}

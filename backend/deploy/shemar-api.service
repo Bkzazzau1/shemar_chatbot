@@ -22,6 +22,8 @@ MemoryMax=500M
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
+# Uploaded product photos
+ReadWritePaths=/var/lib/shemar
 ProtectHome=true
 # The other sites on this VPS
 InaccessiblePaths=-/srv -/etc/tgcg -/var/www -/var/lib/geointel -/opt/geointel -/opt/kwaikwayo -/opt/kwaikwayo-fulfulde -/opt/peragroupapps -/opt/rooms -/opt/skulgen -/opt/tgcg -/opt/zantuka

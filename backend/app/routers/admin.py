@@ -1,9 +1,13 @@
 """Endpoints for the shop's administrator. Everything except login needs a token."""
+import secrets
+from pathlib import Path
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import gemini, mailer, paystack, schemas
+from ..config import get_settings
 from ..db import get_db
 from ..models import AdminUser, Conversation, Escalation, Faq, Feedback, Order, Product
 from ..security import hash_password, limiter, make_token, require_admin, verify_password
@@ -163,6 +167,44 @@ def update_product(product_id: int, body: schemas.ProductIn, db: Session = Depen
         setattr(row, field, value)
     db.commit()
     return row
+
+
+# Product photos
+
+MAX_UPLOAD = 8 * 1024 * 1024
+
+
+def image_extension(start: bytes) -> str | None:
+    """The file type, read from the file's first bytes and not from what the browser claims."""
+    if start.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ".png"
+    if start.startswith(b"\xff\xd8\xff"):
+        return ".jpg"
+    if start[:4] == b"RIFF" and start[8:12] == b"WEBP":
+        return ".webp"
+    return None
+
+
+@secured.post("/uploads", status_code=201)
+async def upload_photo(request: Request):
+    """Takes the image as the request body and returns the address it is served at."""
+    too_large = HTTPException(413, "The photo is too large. The limit is 8 MB.")
+    if request.headers.get("content-length", "0").isdigit() and int(request.headers.get("content-length", "0")) > MAX_UPLOAD:
+        raise too_large
+    data = bytearray()
+    async for chunk in request.stream():
+        data.extend(chunk)
+        if len(data) > MAX_UPLOAD:
+            raise too_large
+    extension = image_extension(bytes(data[:16]))
+    if not extension:
+        raise HTTPException(415, "Upload a PNG, JPEG or WebP image.")
+    settings = get_settings()
+    folder = Path(settings.uploads_dir)
+    folder.mkdir(parents=True, exist_ok=True)
+    name = secrets.token_hex(12) + extension  # Never the uploaded file's own name.
+    (folder / name).write_bytes(data)
+    return {"url": f"{settings.media_url.rstrip('/')}/{name}"}
 
 
 # Orders

@@ -360,3 +360,30 @@ def test_payment_emails_the_shop_once(client, monkeypatch):
     webhook(client, charge(f"{reference}-1", total))
     assert [subject.split(":")[0] for subject, _, _ in sent] == ["New order", "Payment received"]
     assert "paid online" in sent[1][1]
+
+
+# Product photos
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+
+
+def test_admin_uploads_a_product_photo(client, admin, tmp_path):
+    get_settings().uploads_dir = str(tmp_path)
+    assert client.post("/admin/uploads", content=PNG).status_code == 401
+    response = client.post("/admin/uploads", content=PNG, headers={**admin, "Content-Type": "image/png"})
+    assert response.status_code == 201
+    url = response.json()["url"]
+    assert url.startswith("https://api.example.com/media/") and url.endswith(".png")
+    saved = list(tmp_path.iterdir())
+    assert len(saved) == 1 and saved[0].name == url.rsplit("/", 1)[1] and saved[0].read_bytes() == PNG
+    jpeg = client.post("/admin/uploads", content=b"\xff\xd8\xff\xe0" + b"\x00" * 32, headers=admin)
+    webp = client.post("/admin/uploads", content=b"RIFF\x00\x00\x00\x00WEBPVP8 " + b"\x00" * 32, headers=admin)
+    assert jpeg.json()["url"].endswith(".jpg") and webp.json()["url"].endswith(".webp")
+
+
+def test_upload_rejects_other_files_and_oversized_photos(client, admin, tmp_path):
+    get_settings().uploads_dir = str(tmp_path)
+    for body in (b"<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>", b"<?php echo 1; ?>", b"MZ" + b"\x00" * 40, b""):
+        assert client.post("/admin/uploads", content=body, headers={**admin, "Content-Type": "image/png"}).status_code == 415
+    assert client.post("/admin/uploads", content=PNG + b"\x00" * (8 * 1024 * 1024), headers=admin).status_code == 413
+    assert list(tmp_path.iterdir()) == []

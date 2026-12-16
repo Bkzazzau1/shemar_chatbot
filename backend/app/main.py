@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from .config import get_settings
 from .db import Base, SessionLocal, engine
@@ -38,6 +39,10 @@ app.add_middleware(
 app.include_router(shop.router)
 app.include_router(orders.router)
 app.include_router(admin.router)
+
+
+# Uploaded product photos. On the VPS nginx serves /media/ itself and this is not reached.
+app.mount("/media", StaticFiles(directory=settings.uploads_dir, check_dir=False), name="media")
 
 
 @app.get("/health")

@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     paystack_secret_key: str = ""
     paystack_callback_url: str = "https://shemar.store/"
     docs: bool = False
+    # Product photos uploaded from the admin page: where they are saved, and the address they are served at.
+    uploads_dir: str = "./uploads"
+    media_url: str = "http://localhost:8040/media"
     # Order alerts by email. Port 465 uses SSL from the start; any other port uses STARTTLS.
     smtp_host: str = ""
     smtp_port: int = 465

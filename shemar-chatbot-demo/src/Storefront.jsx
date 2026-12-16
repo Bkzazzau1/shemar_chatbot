@@ -52,7 +52,8 @@ const DRAWING_FOR = {
 // A product as it appears on the rail and in the product view: its photo, or a drawing.
 export function Piece({ product, eager = false }) {
   if (product.image) {
-    return <img className="shemar-piece-photo" src={product.image} alt="" loading={eager ? "eager" : "lazy"} draggable={false} />;
+    // Photos uploaded with a transparent background are marked "#cutout" and shown whole.
+    return <img className={product.image.endsWith("#cutout") ? "shemar-piece-cutout" : "shemar-piece-photo"} src={product.image} alt="" loading={eager ? "eager" : "lazy"} draggable={false} />;
   }
   return <svg className="shemar-piece-drawing" viewBox="0 0 200 300" aria-hidden="true">
     {DRAWINGS[DRAWING_FOR[product.category.toLowerCase()] || "gown"]}

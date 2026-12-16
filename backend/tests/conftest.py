@@ -5,6 +5,7 @@ os.environ["SHEMAR_JWT_SECRET"] = "test-secret-" + "x" * 32
 os.environ["SHEMAR_GEMINI_API_KEY"] = ""
 os.environ["SHEMAR_PAYSTACK_SECRET_KEY"] = ""
 os.environ["SHEMAR_SMTP_HOST"] = ""
+os.environ["SHEMAR_MEDIA_URL"] = "https://api.example.com/media"
 os.environ["SHEMAR_ORDER_ALERT_TO"] = ""
 os.environ["SHEMAR_CORS_ORIGINS"] = "https://shemar.store"
 

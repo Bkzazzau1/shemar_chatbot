@@ -16,6 +16,7 @@ Both run on one VPS behind nginx. Nothing is deployed from GitHub.
 - **Products and orders.** The catalogue is served from the database. `POST /orders` creates an order priced from the database, never from the browser.
 - **Payments.** With `SHEMAR_PAYSTACK_SECRET_KEY` set, `POST /orders/{reference}/pay` starts a Paystack payment, and the webhook at `POST /payments/paystack/webhook` marks the order paid after checking Paystack's signature, the amount and the currency.
 - **Order alerts.** With the `SHEMAR_SMTP_*` settings and `SHEMAR_ORDER_ALERT_TO` filled in, the shop gets an email when an order is placed and when it is paid. Check the settings with `python -m app.cli test-email`.
+- **Product photos.** `POST /admin/uploads` takes a PNG, JPEG or WebP (checked by its first bytes, 8 MB limit), saves it under `SHEMAR_UPLOADS_DIR` with a random name and returns its address under `SHEMAR_MEDIA_URL`. The admin page shrinks the photo to 1400 px first. A photo with a transparent background is saved with `#cutout` on its address and shown whole instead of faded at the edges.
 - **Administration.** `/admin/*` needs a sign-in token. The admin page at https://shemar.store/#admin manages FAQs, products, orders and support requests.
 
 The website falls back to its built-in FAQs and catalogue if the API cannot be reached.

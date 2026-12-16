@@ -2,7 +2,7 @@
 // For local work, put VITE_SHEMAR_API_URL=http://localhost:8040 in .env.local.
 const API = (import.meta.env.VITE_SHEMAR_API_URL || "https://api.shemar.store").replace(/\/$/, "");
 
-async function request(path, { method = "GET", body, token } = {}) {
+async function request(path, { method = "GET", body, token, file } = {}) {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 30000);
   try {
@@ -10,9 +10,10 @@ async function request(path, { method = "GET", body, token } = {}) {
       method,
       headers: {
         ...(body ? { "Content-Type": "application/json" } : {}),
+        ...(file ? { "Content-Type": file.type || "application/octet-stream" } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: file || (body ? JSON.stringify(body) : undefined),
       signal: controller.signal,
     });
     const data = response.status === 204 ? null : await response.json().catch(() => null);
@@ -71,6 +72,24 @@ export const api = {
     request(`/admin/escalations/${id}`, { method: "PATCH", token, body: { status } }),
   saveProduct: (token, id, body) =>
     request(id ? `/admin/products/${id}` : "/admin/products", { method: id ? "PUT" : "POST", token, body }),
+  uploadPhoto: (token, file) => request("/admin/uploads", { method: "POST", token, file }),
   setOrderStatus: (token, id, status) =>
     request(`/admin/orders/${id}`, { method: "PATCH", token, body: { status } }),
 };
+
+// Shrinks a chosen photo to at most 1400 px and saves it as WebP (PNG where the browser cannot),
+// so uploads stay small. Also reports whether the photo has a transparent background.
+export async function preparePhoto(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const context = canvas.getContext("2d");
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const corners = [[0, 0], [canvas.width - 1, 0], [0, canvas.height - 1], [canvas.width - 1, canvas.height - 1]];
+  const cutout = corners.every(([x, y]) => context.getImageData(x, y, 1, 1).data[3] < 16);
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.9))
+    || await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+  return { blob, cutout };
+}
