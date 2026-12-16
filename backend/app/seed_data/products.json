@@ -1,0 +1,11 @@
+[
+ {"name": "Luxury Black Evening Dress", "category": "Fashion Dress", "price_kobo": 5800000, "rating": 4.9, "image": "dress"},
+ {"name": "Gold Pattern Silk Scarf", "category": "Scarf", "price_kobo": 1850000, "rating": 4.8, "image": null},
+ {"name": "Elegant Ladies Handbag", "category": "Bags", "price_kobo": 4500000, "rating": 4.9, "image": "handbag"},
+ {"name": "Premium Ankara Gown", "category": "Gowns", "price_kobo": 3800000, "rating": 4.7, "image": "dress"},
+ {"name": "Classy Women Abaya Set", "category": "Abaya", "price_kobo": 5200000, "rating": 4.9, "image": null},
+ {"name": "Royal Ladies Kaftan", "category": "Kaftan", "price_kobo": 4850000, "rating": 4.8, "image": null},
+ {"name": "Corporate Women Blazer", "category": "Corporate Wear", "price_kobo": 4200000, "rating": 4.6, "image": null},
+ {"name": "Luxury Women Heels", "category": "Shoes", "price_kobo": 3900000, "rating": 4.7, "image": "heels"},
+ {"name": "Gold Fashion Jewelry Set", "category": "Accessories", "price_kobo": 2500000, "rating": 4.8, "image": null}
+]

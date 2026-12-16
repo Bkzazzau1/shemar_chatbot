@@ -1,40 +1,59 @@
-# Shemar Collection chatbot demonstration
+# Shemar Collection
 
-This is a **frontend-only** customer service chatbot demonstration made with React, JavaScript and Vite. It is designed to display both customer interaction and administrative workflows **without requiring a separate backend server or database**.
+The Shemar Collection shop and its customer-service chatbot, live at https://shemar.store.
 
-## Features
+| Part | Folder | Runs at |
+|---|---|---|
+| Website (React, Vite) | `shemar-chatbot-demo/` | https://shemar.store |
+| API (Python, FastAPI, PostgreSQL) | `backend/` | https://api.shemar.store |
 
-- Customer chat with editable keyword-based intent matching and prepared responses
-- Browser-local conversation history
-- Feedback on individual answers (Helpful / Not helpful)
-- Requests for human support, recorded as demonstration escalations
-- Interactive admin demonstration: add/edit/delete FAQs and intents, view conversations and feedback, change escalation status
-- Browser-local demo storage using `localStorage`, plus a reset action
+Both run on one VPS behind nginx. Nothing is deployed from GitHub.
 
-All records are isolated to the current browser and device. This is not a multi-user service. **Do not enter private or real customer information.** The admin dashboard is publicly visible for demonstration; it does not provide secure authentication or actual agent communication.
+## What the API does
 
-## Technology and limitations
+- **Chatbot data.** FAQs, conversations, feedback and requests for human support are stored in PostgreSQL. The website matches a question against the FAQs with keyword scoring (`src/chatEngine.js`) and sends the result to `POST /chat`, which stores the exchange.
+- **AI answers.** When `SHEMAR_GEMINI_API_KEY` is set, `POST /chat` asks Google's Gemini model for the reply, using the FAQs and catalogue as its source. The key stays on the server. If Gemini fails, the customer gets the prepared FAQ answer.
+- **Products and orders.** The catalogue is served from the database. `POST /orders` creates an order priced from the database, never from the browser.
+- **Payments.** With `SHEMAR_PAYSTACK_SECRET_KEY` set, `POST /orders/{reference}/pay` starts a Paystack payment, and the webhook at `POST /payments/paystack/webhook` marks the order paid after checking Paystack's signature, the amount and the currency.
+- **Administration.** `/admin/*` needs a sign-in token. The admin page at https://shemar.store/#admin manages FAQs, products, orders and support requests.
 
-- React 19, Vite 8, JavaScript
-- Keyword-based scoring for predefined intent categories, with prepared answers
-- Browser `localStorage` for local demo records
-- No Python backend, server API, database, authentication server or remote storage
-- **No deployed pre-trained NLP model**. Keywords do not constitute pre-trained NLP.
+The website falls back to its built-in FAQs and catalogue if the API cannot be reached. It does not have a cart checkout page yet, so the order and payment endpoints are not used by the site.
 
 ## Run locally
+
+API (Python 3.12):
+
+```bash
+cd backend
+python -m venv .venv
+.venv/Scripts/pip install -r requirements-dev.txt    # .venv/bin/pip on Linux and macOS
+cp .env.example .env                                 # set SHEMAR_JWT_SECRET; use sqlite:///./shemar-dev.db for the database
+.venv/Scripts/python -m app.cli set-admin admin
+.venv/Scripts/uvicorn app.main:app --port 8040
+```
+
+Website:
 
 ```bash
 cd shemar-chatbot-demo
 npm ci
+echo VITE_SHEMAR_API_URL=http://localhost:8040 > .env.local
 npm run dev
 ```
 
-Create a production build using `npm run build`.
+## Tests
 
-## Publication
+```bash
+cd backend && .venv/Scripts/python -m pytest      # API
+cd shemar-chatbot-demo && npm test                # chatbot matching
+```
 
-A GitHub Actions workflow builds the application for GitHub Pages. The current workflow requires **Settings > Pages > Build and deployment > Source: GitHub Actions** to be configured for this repository. If Pages is disabled, the build can still succeed while the deployment job fails during `actions/configure-pages`.
+## Deploy to the VPS
 
-## Academic project guidance
+- **Website:** `npm run build`, then replace `/var/www/shemar-site` with the contents of `dist/` (owner `nginx:nginx`).
+- **API:** copy `backend/app` and `backend/requirements.txt` to `/opt/shemar/backend`, run `.venv/bin/pip install -r requirements.txt` if the requirements changed, then `systemctl restart shemar-api`.
+- **Settings:** `/opt/shemar/backend/.env` (see `backend/.env.example`). Restart the service after a change.
+- **Server files:** `backend/deploy/shemar-api.service` and `backend/deploy/nginx-shemar.conf`.
+- **Paystack webhook URL:** `https://api.shemar.store/payments/paystack/webhook`.
 
-This repository can substantiate a frontend demonstration, keyword intent matching and simulated administration. It does not substantiate a claim of a deployed pre-trained NLP model, secure authentication, a persistent remote database, live human-agent escalation, or the dissertation's previously reported 15 passing tests without further evidence. The academic report should distinguish the proposed architecture from what was actually implemented and evaluated.
+New tables are created when the service starts. A change to an existing table needs a manual `ALTER TABLE`; there is no migration tool yet.

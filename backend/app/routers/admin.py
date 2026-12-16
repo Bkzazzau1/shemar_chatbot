@@ -1,0 +1,185 @@
+"""Endpoints for the shop's administrator. Everything except login needs a token."""
+from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, selectinload
+
+from .. import gemini, paystack, schemas
+from ..db import get_db
+from ..models import AdminUser, Conversation, Escalation, Faq, Feedback, Order, Product
+from ..security import hash_password, limiter, make_token, require_admin, verify_password
+
+router = APIRouter(prefix="/admin")
+secured = APIRouter(dependencies=[Depends(require_admin)])
+
+
+@router.post("/login", response_model=schemas.TokenOut)
+def login(body: schemas.LoginIn, request: Request, db: Session = Depends(get_db)):
+    address = request.client.host if request.client else "unknown"
+    if not limiter.allow(f"login:{address}", 8, 900):
+        raise HTTPException(429, "Too many sign-in attempts. Try again in 15 minutes.")
+    user = db.scalar(select(AdminUser).where(AdminUser.username == body.username.lower()))
+    if not user or not verify_password(body.password, user.password_hash):
+        raise HTTPException(401, "Wrong username or password.")
+    return schemas.TokenOut(token=make_token(user), username=user.username)
+
+
+@router.post("/password")
+def change_password(body: schemas.PasswordIn, user: AdminUser = Depends(require_admin),
+                    db: Session = Depends(get_db)):
+    if not verify_password(body.current_password, user.password_hash):
+        raise HTTPException(403, "The current password is wrong.")
+    user.password_hash = hash_password(body.new_password)
+    db.commit()
+    return {"ok": True}
+
+
+def count(db: Session, model, *where) -> int:
+    return db.scalar(select(func.count()).select_from(model).where(*where)) or 0
+
+
+@secured.get("/summary")
+def summary(db: Session = Depends(get_db)):
+    return {
+        "conversations": count(db, Conversation),
+        "faqs": count(db, Faq),
+        "feedback": count(db, Feedback),
+        "pending_escalations": count(db, Escalation, Escalation.status == "Pending"),
+        "products": count(db, Product, Product.active),
+        "orders": count(db, Order),
+        "paid_orders": count(db, Order, Order.status != "pending_payment", Order.status != "cancelled"),
+        "ai_answers": gemini.enabled(),
+        "payments": paystack.enabled(),
+    }
+
+
+# FAQs
+
+def faq_or_404(db: Session, faq_id: int) -> Faq:
+    row = db.get(Faq, faq_id)
+    if not row:
+        raise HTTPException(404, "FAQ not found.")
+    return row
+
+
+def check_intent_free(db: Session, intent: str, own_id: int | None) -> None:
+    other = db.scalar(select(Faq).where(Faq.intent == intent))
+    if other and other.id != own_id:
+        raise HTTPException(409, "Intent already exists.")
+
+
+@secured.post("/faqs", response_model=schemas.FaqOut, status_code=201)
+def create_faq(body: schemas.FaqIn, db: Session = Depends(get_db)):
+    check_intent_free(db, body.intent, None)
+    last = db.scalar(select(func.max(Faq.position)))
+    row = Faq(position=(last if last is not None else -1) + 1, **body.model_dump())
+    db.add(row)
+    db.commit()
+    return row
+
+
+@secured.put("/faqs/{faq_id}", response_model=schemas.FaqOut)
+def update_faq(faq_id: int, body: schemas.FaqIn, db: Session = Depends(get_db)):
+    row = faq_or_404(db, faq_id)
+    check_intent_free(db, body.intent, row.id)
+    row.intent, row.keywords, row.answer = body.intent, body.keywords, body.answer
+    db.commit()
+    return row
+
+
+@secured.delete("/faqs/{faq_id}", status_code=204)
+def delete_faq(faq_id: int, db: Session = Depends(get_db)):
+    db.delete(faq_or_404(db, faq_id))
+    db.commit()
+
+
+# Chat records
+
+def page(limit: int) -> int:
+    return max(1, min(limit, 500))
+
+
+@secured.get("/conversations")
+def conversations(limit: int = 200, db: Session = Depends(get_db)):
+    rows = db.scalars(select(Conversation).order_by(Conversation.id.desc()).limit(page(limit)))
+    return [{"id": r.id, "session_id": r.session_id, "question": r.question, "answer": r.answer,
+             "intent": r.intent, "created_at": r.created_at} for r in rows]
+
+
+@secured.get("/feedback")
+def feedback(limit: int = 200, db: Session = Depends(get_db)):
+    rows = db.scalars(select(Feedback).options(selectinload(Feedback.conversation))
+                      .order_by(Feedback.id.desc()).limit(page(limit)))
+    return [{"id": r.id, "conversation_id": r.conversation_id, "question": r.conversation.question,
+             "answer": r.conversation.answer, "intent": r.conversation.intent, "rating": r.rating,
+             "created_at": r.created_at} for r in rows]
+
+
+def escalation_out(r: Escalation) -> dict:
+    return {"id": r.id, "conversation_id": r.conversation_id, "question": r.conversation.question,
+            "answer": r.conversation.answer, "intent": r.conversation.intent, "contact": r.contact,
+            "status": r.status, "created_at": r.created_at}
+
+
+@secured.get("/escalations")
+def escalations(limit: int = 200, db: Session = Depends(get_db)):
+    rows = db.scalars(select(Escalation).options(selectinload(Escalation.conversation))
+                      .order_by(Escalation.id.desc()).limit(page(limit)))
+    return [escalation_out(r) for r in rows]
+
+
+@secured.patch("/escalations/{escalation_id}")
+def set_escalation_status(escalation_id: int, body: schemas.EscalationStatusIn, db: Session = Depends(get_db)):
+    row = db.get(Escalation, escalation_id)
+    if not row:
+        raise HTTPException(404, "Support request not found.")
+    row.status = body.status
+    db.commit()
+    return escalation_out(row)
+
+
+# Products
+
+@secured.get("/products", response_model=list[schemas.AdminProductOut])
+def products(db: Session = Depends(get_db)):
+    return list(db.scalars(select(Product).order_by(Product.active.desc(), Product.position, Product.id)))
+
+
+@secured.post("/products", response_model=schemas.AdminProductOut, status_code=201)
+def create_product(body: schemas.ProductIn, db: Session = Depends(get_db)):
+    last = db.scalar(select(func.max(Product.position)))
+    row = Product(position=(last if last is not None else -1) + 1, **body.model_dump())
+    db.add(row)
+    db.commit()
+    return row
+
+
+@secured.put("/products/{product_id}", response_model=schemas.AdminProductOut)
+def update_product(product_id: int, body: schemas.ProductIn, db: Session = Depends(get_db)):
+    row = db.get(Product, product_id)
+    if not row:
+        raise HTTPException(404, "Product not found.")
+    for field, value in body.model_dump().items():
+        setattr(row, field, value)
+    db.commit()
+    return row
+
+
+# Orders
+
+@secured.get("/orders", response_model=list[schemas.AdminOrderOut])
+def orders(limit: int = 200, db: Session = Depends(get_db)):
+    return list(db.scalars(select(Order).options(selectinload(Order.items))
+                           .order_by(Order.id.desc()).limit(page(limit))))
+
+
+@secured.patch("/orders/{order_id}", response_model=schemas.AdminOrderOut)
+def set_order_status(order_id: int, body: schemas.OrderStatusIn, db: Session = Depends(get_db)):
+    row = db.get(Order, order_id)
+    if not row:
+        raise HTTPException(404, "Order not found.")
+    row.status = body.status
+    db.commit()
+    return row
+
+
+router.include_router(secured)

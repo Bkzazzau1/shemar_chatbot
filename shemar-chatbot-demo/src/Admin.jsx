@@ -1,0 +1,284 @@
+import { useCallback, useEffect, useState } from "react";
+import { api, formatNaira } from "./api.js";
+
+const TOKEN_KEY = "shemar_admin_token";
+const input = "rounded-lg border border-white/20 bg-black p-2 text-sm text-white";
+const goldButton = "rounded-lg bg-[#D4AF37] px-4 py-2 text-sm font-semibold text-black disabled:opacity-60";
+const plainButton = "rounded-lg border border-white/20 px-4 py-2 text-sm";
+const card = "rounded-2xl border border-white/15 bg-[#111111] p-4 text-sm";
+const ORDER_STATUSES = {
+  pending_payment: "Awaiting payment", paid: "Paid", processing: "Processing",
+  shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled",
+};
+const VIEWS = {
+  FAQs: "faqs", Conversations: "conversations", Feedback: "feedback",
+  "Support requests": "escalations", Products: "products", Orders: "orders",
+};
+const emptyFaq = { intent: "", keywords: "", answer: "" };
+const emptyProduct = { name: "", category: "", price: "", image: "", in_stock: true, active: true };
+
+function Login({ onToken }) {
+  const [form, setForm] = useState({ username: "", password: "" });
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      onToken((await api.login(form.username, form.password)).token);
+    } catch (e) {
+      setError(e.status ? e.message : "Could not reach the server. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return <form onSubmit={submit} className="mt-8 grid max-w-sm gap-3 rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-5">
+    <h3 className="text-lg font-bold">Sign in</h3>
+    <input className={input} placeholder="Username" aria-label="Username" autoComplete="username"
+      value={form.username} onChange={(e) => setForm((x) => ({ ...x, username: e.target.value }))} />
+    <input className={input} placeholder="Password" aria-label="Password" type="password" autoComplete="current-password"
+      value={form.password} onChange={(e) => setForm((x) => ({ ...x, password: e.target.value }))} />
+    <button type="submit" disabled={busy || !form.username || !form.password} className={goldButton}>
+      {busy ? "Signing in…" : "Sign in"}
+    </button>
+    {error && <p className="text-xs text-red-300" role="alert">{error}</p>}
+  </form>;
+}
+
+function PasswordForm({ token, onDone }) {
+  const [form, setForm] = useState({ current: "", next: "" });
+  const [message, setMessage] = useState("");
+  const submit = async (event) => {
+    event.preventDefault();
+    if (form.next.length < 10) { setMessage("The new password needs at least 10 characters."); return; }
+    try {
+      await api.changePassword(token, form.current, form.next);
+      onDone();
+    } catch (e) {
+      setMessage(e.status ? e.message : "Could not reach the server.");
+    }
+  };
+  return <form onSubmit={submit} className="mt-5 grid max-w-xl gap-3 rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-4 sm:grid-cols-[1fr_1fr_auto]">
+    <input className={input} type="password" placeholder="Current password" aria-label="Current password" autoComplete="current-password"
+      value={form.current} onChange={(e) => setForm((x) => ({ ...x, current: e.target.value }))} />
+    <input className={input} type="password" placeholder="New password" aria-label="New password" autoComplete="new-password"
+      value={form.next} onChange={(e) => setForm((x) => ({ ...x, next: e.target.value }))} />
+    <button type="submit" className={goldButton}>Change</button>
+    {message && <p className="text-xs text-red-300 sm:col-span-3" role="alert">{message}</p>}
+  </form>;
+}
+
+export default function Admin({ onFaqsChanged, onProductsChanged }) {
+  const [token, setToken] = useState(() => {
+    try { return sessionStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; }
+  });
+  const [view, setView] = useState("FAQs");
+  const [summary, setSummary] = useState(null);
+  const [rows, setRows] = useState(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [editing, setEditing] = useState(null);
+  const [faqForm, setFaqForm] = useState(emptyFaq);
+  const [productForm, setProductForm] = useState(emptyProduct);
+  const [showPassword, setShowPassword] = useState(false);
+
+  const saveToken = (value) => {
+    try {
+      if (value) sessionStorage.setItem(TOKEN_KEY, value);
+      else sessionStorage.removeItem(TOKEN_KEY);
+    } catch { /* Sign-in then lasts only until the page is reloaded. */ }
+    setToken(value);
+  };
+  const clearForms = () => { setEditing(null); setFaqForm(emptyFaq); setProductForm(emptyProduct); };
+
+  // Runs an admin request; an expired or rejected sign-in returns to the sign-in form.
+  const run = useCallback(async (action) => {
+    setError("");
+    try {
+      return await action();
+    } catch (e) {
+      if (e.status === 401) {
+        saveToken("");
+        setError("Your sign-in has expired. Please sign in again.");
+      } else {
+        setError(e.status ? e.message : "Could not reach the server. Check your connection and try again.");
+      }
+      return undefined;
+    }
+  }, []);
+
+  const load = useCallback(async () => {
+    if (!token) return;
+    const [counts, list] = await Promise.all([
+      run(() => api.adminGet(token, "summary")),
+      run(() => (VIEWS[view] === "faqs" ? api.faqs() : api.adminGet(token, VIEWS[view]))),
+    ]);
+    if (counts) setSummary(counts);
+    if (list) setRows({ view, list });
+  }, [token, view, run]);
+
+  useEffect(() => { clearForms(); load(); }, [load]);
+
+  const intro = <>
+    <a href="#home" className="mb-6 inline-flex items-center gap-2 text-sm text-neutral-400 hover:text-[#D4AF37]">← Back to store</a>
+    <p className="font-semibold uppercase tracking-wider text-[#D4AF37]">Shemar Collection</p>
+    <h2 className="mt-3 text-3xl font-black">Shop administration</h2>
+  </>;
+
+  if (!token) {
+    return <section id="admin" className="min-h-[calc(100vh-81px)] bg-[#070707] py-16 text-white">
+      <div className="mx-auto max-w-7xl px-4">
+        {intro}
+        <p className="mt-3 max-w-2xl text-sm leading-7 text-neutral-400">Sign in to manage answers, products, orders and customer conversations.</p>
+        {error && <p className="mt-4 text-sm text-red-300" role="alert">{error}</p>}
+        <Login onToken={(value) => { setError(""); saveToken(value); }} />
+      </div>
+    </section>;
+  }
+
+  const submitFaq = async (event) => {
+    event.preventDefault();
+    const body = {
+      intent: faqForm.intent.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""),
+      keywords: faqForm.keywords.split(",").map((v) => v.trim().toLowerCase()).filter(Boolean),
+      answer: faqForm.answer.trim(),
+    };
+    if (!body.intent || !body.keywords.length || !body.answer) { setError("Complete all fields."); return; }
+    if (await run(() => api.saveFaq(token, editing, body))) { clearForms(); await load(); onFaqsChanged(); }
+  };
+
+  const submitProduct = async (event) => {
+    event.preventDefault();
+    const naira = Number(String(productForm.price).replace(/[₦,\s]/g, ""));
+    if (!productForm.name.trim() || !productForm.category.trim() || !(naira > 0)) {
+      setError("Enter a name, a category and a price in naira."); return;
+    }
+    const body = {
+      name: productForm.name.trim(), category: productForm.category.trim(),
+      price_kobo: Math.round(naira * 100), image: productForm.image.trim() || null,
+      in_stock: productForm.in_stock, active: productForm.active,
+      rating: shown?.find((p) => p.id === editing)?.rating ?? null,
+    };
+    if (await run(() => api.saveProduct(token, editing, body))) { clearForms(); await load(); onProductsChanged(); }
+  };
+
+  const shown = rows?.view === view ? rows.list : null;
+  const tiles = summary ? [
+    ["Conversations", summary.conversations], ["FAQs", summary.faqs], ["Feedback", summary.feedback],
+    ["Pending support requests", summary.pending_escalations], ["Products on sale", summary.products],
+    ["Orders", summary.orders],
+  ] : [];
+
+  return <section id="admin" className="min-h-[calc(100vh-81px)] bg-[#070707] py-16 text-white">
+    <div className="mx-auto max-w-7xl px-4">
+      {intro}
+      {summary && <p className="mt-3 text-sm leading-7 text-neutral-400">
+        AI chat answers are {summary.ai_answers ? "on" : "off (prepared answers only)"}.
+        {" "}Online payment is {summary.payments ? "on" : "off"}.
+      </p>}
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+        {tiles.map(([label, value]) => <div key={label} className="rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-5">
+          <p className="text-xs text-neutral-400">{label}</p>
+          <p className="mt-2 text-3xl font-black text-[#D4AF37]">{value}</p>
+        </div>)}
+      </div>
+      <div className="mt-8 flex flex-wrap gap-2">
+        {Object.keys(VIEWS).map((name) => <button key={name} onClick={() => setView(name)}
+          className={view === name ? "rounded-xl bg-[#D4AF37] px-4 py-2 text-sm font-semibold text-black" : "rounded-xl border border-[#D4AF37]/30 px-4 py-2 text-sm"}>
+          {name}</button>)}
+        <button className="ml-auto rounded-xl border border-white/30 px-4 py-2 text-sm"
+          onClick={() => { setShowPassword((v) => !v); setNotice(""); }}>Change password</button>
+        <button className="rounded-xl border border-white/30 px-4 py-2 text-sm" onClick={() => saveToken("")}>Sign out</button>
+      </div>
+      {showPassword && <PasswordForm token={token} onDone={() => { setShowPassword(false); setNotice("Password changed."); }} />}
+      {notice && <p className="mt-4 text-sm text-[#D4AF37]" role="status">{notice}</p>}
+      {error && <p className="mt-4 text-sm text-red-300" role="alert">{error}</p>}
+
+      {view === "FAQs" && <form onSubmit={submitFaq} className="mt-5 grid gap-3 rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-4 md:grid-cols-[1fr_1fr_2fr_auto]">
+        <input aria-label="Intent name" placeholder="Intent name" value={faqForm.intent}
+          onChange={(e) => setFaqForm((x) => ({ ...x, intent: e.target.value }))} className={input} />
+        <input aria-label="Comma separated keywords" placeholder="Keywords, comma separated" value={faqForm.keywords}
+          onChange={(e) => setFaqForm((x) => ({ ...x, keywords: e.target.value }))} className={input} />
+        <textarea aria-label="Prepared answer" placeholder="Prepared answer" rows={2} value={faqForm.answer}
+          onChange={(e) => setFaqForm((x) => ({ ...x, answer: e.target.value }))} className={input} />
+        <div className="flex flex-col gap-2"><button type="submit" className={goldButton}>{editing ? "Save changes" : "Add FAQ"}</button>
+          <button type="button" onClick={clearForms} className={plainButton}>Clear</button></div>
+      </form>}
+
+      {view === "Products" && <form onSubmit={submitProduct} className="mt-5 grid gap-3 rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-4 md:grid-cols-[2fr_1fr_1fr_2fr_auto]">
+        <input aria-label="Product name" placeholder="Product name" value={productForm.name}
+          onChange={(e) => setProductForm((x) => ({ ...x, name: e.target.value }))} className={input} />
+        <input aria-label="Category" placeholder="Category" value={productForm.category}
+          onChange={(e) => setProductForm((x) => ({ ...x, category: e.target.value }))} className={input} />
+        <input aria-label="Price in naira" placeholder="Price (₦)" inputMode="decimal" value={productForm.price}
+          onChange={(e) => setProductForm((x) => ({ ...x, price: e.target.value }))} className={input} />
+        <input aria-label="Image link" placeholder="Image link (optional)" value={productForm.image}
+          onChange={(e) => setProductForm((x) => ({ ...x, image: e.target.value }))} className={input} />
+        <div className="flex flex-col gap-2"><button type="submit" className={goldButton}>{editing ? "Save changes" : "Add product"}</button>
+          <button type="button" onClick={clearForms} className={plainButton}>Clear</button></div>
+        <label className="flex items-center gap-2 text-xs text-neutral-300"><input type="checkbox" checked={productForm.in_stock}
+          onChange={(e) => setProductForm((x) => ({ ...x, in_stock: e.target.checked }))} /> In stock</label>
+        <label className="flex items-center gap-2 text-xs text-neutral-300"><input type="checkbox" checked={productForm.active}
+          onChange={(e) => setProductForm((x) => ({ ...x, active: e.target.checked }))} /> Shown in the shop</label>
+      </form>}
+
+      <div className="mt-5 max-h-[35rem] space-y-3 overflow-y-auto">
+        {!shown && !error && <p className="text-sm text-neutral-400">Loading…</p>}
+        {shown?.map((row) => <div key={row.id} className={card}>
+          {view === "FAQs" && <>
+            <h3 className="font-bold text-[#D4AF37]">{row.intent}</h3>
+            <p className="mt-1 text-xs text-neutral-400">{row.keywords.join(", ")}</p>
+            <p className="mt-2">{row.answer}</p>
+            <div className="mt-3 flex gap-4">
+              <button className="text-[#D4AF37] underline" onClick={() => {
+                setEditing(row.id); setFaqForm({ intent: row.intent, keywords: row.keywords.join(", "), answer: row.answer }); setError("");
+              }}>Edit</button>
+              <button className="text-red-300 underline" onClick={async () => {
+                if (!window.confirm(`Delete the "${row.intent}" FAQ?`)) return;
+                await run(() => api.deleteFaq(token, row.id));
+                clearForms(); await load(); onFaqsChanged();
+              }}>Delete</button>
+            </div>
+          </>}
+          {view === "Products" && <>
+            <h3 className="font-bold text-[#D4AF37]">{row.name}</h3>
+            <p className="mt-1 text-xs text-neutral-400">{row.category} · {row.in_stock ? "In stock" : "Out of stock"} · {row.active ? "Shown in the shop" : "Hidden"}</p>
+            <p className="mt-2">{formatNaira(row.price_kobo)}</p>
+            <button className="mt-3 text-[#D4AF37] underline" onClick={() => {
+              setEditing(row.id); setError("");
+              setProductForm({ name: row.name, category: row.category, price: String(row.price_kobo / 100), image: row.image || "", in_stock: row.in_stock, active: row.active });
+            }}>Edit</button>
+          </>}
+          {view === "Orders" && <>
+            <p className="text-xs text-[#D4AF37]">{row.reference} · {new Date(row.created_at).toLocaleString()}</p>
+            <p className="mt-2 font-semibold">{row.customer_name} · {formatNaira(row.total_kobo)}</p>
+            <p className="mt-1 text-neutral-400">{row.phone} · {row.email}</p>
+            <p className="mt-1 text-neutral-400">{row.address}</p>
+            {row.note && <p className="mt-1 text-neutral-400">Note: {row.note}</p>}
+            <ul className="mt-2 list-disc pl-5">
+              {row.items.map((item) => <li key={item.product_id}>{item.quantity} × {item.name} ({formatNaira(item.unit_price_kobo)} each)</li>)}
+            </ul>
+            <select value={row.status} aria-label="Order status" className="mt-3 rounded-lg border border-[#D4AF37]/30 bg-black p-2 text-[#D4AF37]"
+              onChange={async (e) => { await run(() => api.setOrderStatus(token, row.id, e.target.value)); await load(); }}>
+              {Object.entries(ORDER_STATUSES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </>}
+          {["Conversations", "Feedback", "Support requests"].includes(view) && <>
+            <p className="text-xs text-[#D4AF37]">{row.rating || row.status || row.intent} · {new Date(row.created_at).toLocaleString()}</p>
+            <p className="mt-2">{row.question}</p>
+            {row.answer && <p className="mt-2 text-neutral-400">{row.answer}</p>}
+            {view === "Support requests" && <>
+              <p className="mt-2 text-neutral-300">Contact: {row.contact || "not given"}</p>
+              <select value={row.status} aria-label="Support request status" className="mt-3 rounded-lg border border-[#D4AF37]/30 bg-black p-2 text-[#D4AF37]"
+                onChange={async (e) => { await run(() => api.setEscalationStatus(token, row.id, e.target.value)); await load(); }}>
+                <option value="Pending">Pending</option><option value="In review">In review</option><option value="Resolved">Resolved</option>
+              </select>
+            </>}
+          </>}
+        </div>)}
+        {shown && !shown.length && <p className="text-sm text-neutral-400">No records yet.</p>}
+      </div>
+    </div>
+  </section>;
+}

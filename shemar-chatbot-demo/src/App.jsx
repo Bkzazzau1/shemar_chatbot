@@ -25,9 +25,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import dressImage from "./assets/product-dress.png";
 import handbagImage from "./assets/product-handbag.png";
 import heelsImage from "./assets/product-heels.png";
-import { initialDemoState, loadDemoState, saveDemoState, demoRecordId } from "./demoBackend.js";
+import Admin from "./Admin.jsx";
+import { api, chatSessionId, formatNaira } from "./api.js";
 import { answerCustomer } from "./chatEngine.js";
-import { answerWithGemini } from "./geminiSession.js";
+import { knowledgeBase } from "./knowledgeBase.js";
 
 function Button({ children, className = "", size, variant, ...props }) {
   return (
@@ -48,7 +49,8 @@ function CardContent({ children, className = "" }) {
   return <div className={className}>{children}</div>;
 }
 
-const products = [
+// Shown until the server's catalogue loads, and if it cannot be reached.
+const seedProducts = [
   {
     id: 1,
     name: "Luxury Black Evening Dress",
@@ -123,239 +125,6 @@ const products = [
   },
 ];
 
-const knowledgeBase = [
-  {
-    intent: "greeting",
-    keywords: ["hello", "hi", "hey", "good morning", "good afternoon"],
-    answer:
-      "Hello! Welcome to Shemar Collection. I can help you with products, delivery, payment, returns, order tracking and customer support.",
-  },
-  {
-    intent: "delivery_fee",
-    keywords: ["delivery fee", "delivery fees", "delivery cost", "delivery charge", "shipping fee", "shipping cost", "how much is delivery", "how much", "fee"],
-    answer:
-      "Delivery fees depend on your location and package size. Deliveries within Kaduna cost less than interstate deliveries, and the exact fee is confirmed before you make payment.",
-  },
-  {
-    intent: "delivery_time",
-    keywords: ["how long", "how many days", "when will", "delivery time", "arrive", "fast delivery", "express"],
-    answer:
-      "Orders within Kaduna are usually delivered in 1 to 2 working days. Other states in Nigeria usually take 2 to 5 working days after payment is confirmed.",
-  },
-  {
-    intent: "international_shipping",
-    keywords: ["international", "outside nigeria", "abroad", "overseas", "uk", "usa", "ghana"],
-    answer:
-      "Shemar Collection currently delivers within Nigeria. For delivery outside Nigeria, please contact customer support so we can confirm options and costs for your country.",
-  },
-  {
-    intent: "delivery",
-    keywords: [
-      "delivery",
-      "deliver",
-      "location",
-      "kaduna",
-      "abuja",
-      "lagos",
-      "shipping",
-      "nationwide",
-      "send",
-      "waybill",
-    ],
-    answer:
-      "Shemar Collection offers delivery to major locations in Nigeria including Kaduna, Abuja, Lagos, Kano and other cities. Delivery time depends on the customer’s location and selected delivery option.",
-  },
-  {
-    intent: "payment",
-    keywords: ["payment", "pay", "card", "transfer", "bank", "cash", "pos", "pay on delivery", "payment on delivery"],
-    answer:
-      "This demonstration describes bank transfer and card payment as possible shop options. No real payment is accepted here. The shop must confirm the payment methods available for your order and destination.",
-  },
-  {
-    intent: "return_policy",
-    keywords: ["return", "refund", "exchange", "wrong", "damaged", "replace"],
-    answer:
-      "The example return policy says to contact the shop promptly, ideally within 24 hours, if an item is damaged or incorrect. A real exchange or refund depends on the shop's current terms; this demonstration does not process returns.",
-  },
-  {
-    intent: "cancel_order",
-    keywords: ["cancel", "cancellation", "cancel my order"],
-    answer:
-      "You can cancel an order before it is dispatched. Please contact customer support with your order number as soon as possible. Orders that have already been dispatched follow the return policy.",
-  },
-  {
-    intent: "change_order",
-    keywords: ["change", "change my order", "modify", "edit my order", "change address", "change size"],
-    answer:
-      "You can change the size, colour or delivery address of an order before it is dispatched. Send your order number and the change you need to customer support.",
-  },
-  {
-    intent: "order",
-    keywords: ["order", "buy", "place", "purchase", "cart", "checkout"],
-    answer:
-      "You can browse the collection and click Add to cart to try the shopping interface. This demonstration does not have a live checkout or take payments. For a real order, please use the shop's verified channel.",
-  },
-  {
-    intent: "tracking",
-    keywords: ["track", "tracking", "where", "status", "my order", "dispatch"],
-    answer:
-      "Customers can track their orders by contacting support with their order number. The system can also provide order status updates when tracking is enabled.",
-  },
-  {
-    intent: "size_guide",
-    keywords: ["size", "sizes", "measurement", "measurements", "fit"],
-    answer:
-      "Our women’s clothing is available in different sizes. Please check the size guide for each item or send your bust, waist and hip measurements to customer support for assistance.",
-  },
-  {
-    intent: "stock_availability",
-    keywords: ["stock", "in stock", "out of stock", "still available"],
-    answer:
-      "Product availability is updated regularly. Please tell me the name of the item you want, and customer support can confirm its current colour and size availability.",
-  },
-  {
-    intent: "discount",
-    keywords: ["discount", "discounts", "sale", "promo", "promotion", "coupon", "cheaper"],
-    answer:
-      "Shemar Collection offers discounts during selected promotions and seasonal sales. Follow our updates or contact customer support to learn about current offers.",
-  },
-  {
-    intent: "store_location",
-    keywords: ["shop location", "store location", "address", "visit", "physical shop", "physical"],
-    answer:
-      "You can contact Shemar Collection customer support for our current store address and directions before visiting the physical shop.",
-  },
-  {
-    intent: "business_hours",
-    keywords: ["opening", "closing", "business hours", "working hours", "open today", "what time"],
-    answer:
-      "The sample support hours shown here are Monday to Saturday, 9:00 AM to 6:00 PM. These are demonstration details; verify the shop's current hours before visiting or contacting it.",
-  },
-  {
-    intent: "price",
-    keywords: ["price", "prices", "cost", "how much does", "expensive", "affordable", "budget"],
-    answer:
-      "Prices are shown on each product card. For example, scarves start from ₦18,500, handbags from ₦45,000 and evening dresses from ₦58,000.",
-  },
-  {
-    intent: "colours",
-    keywords: ["colour", "colours", "color", "colors", "other colour", "other colours"],
-    answer:
-      "Many of our items come in more than one colour. Tell customer support the product name and they will confirm which colours are currently available.",
-  },
-  {
-    intent: "quality",
-    keywords: ["original", "quality", "fabric", "material", "authentic", "genuine"],
-    answer:
-      "Material, fabric and care details can vary between garments. This demonstration does not verify product composition, so ask the shop for the exact fabric, close-up photographs and care label before ordering.",
-  },
-  {
-    intent: "care_instructions",
-    keywords: ["wash", "washing", "iron", "dry clean", "care for", "care instructions", "fade"],
-    answer:
-      "Hand-wash delicate items in cold water, or dry-clean silk, embellished gowns and abayas. Iron on low heat on the reverse side and dry away from direct sunlight to protect the colour.",
-  },
-  {
-    intent: "custom_tailoring",
-    keywords: ["custom", "tailor", "tailoring", "sew", "made to measure", "customise", "customize", "bespoke"],
-    answer:
-      "Custom or made-to-measure requests can be discussed with customer support. Please share your measurements, the style you want and your deadline.",
-  },
-  {
-    intent: "occasion_wear",
-    keywords: ["wedding", "weddings", "bridal", "party", "parties", "occasion", "owambe", "event", "dinner"],
-    answer:
-      "For weddings, parties and special events, we recommend our luxury evening dresses, Ankara gowns, kaftans and gold jewelry sets. Customer support can help you style a complete look.",
-  },
-  {
-    intent: "new_arrivals",
-    keywords: ["new arrivals", "new arrival", "new collection", "latest", "restock", "new items", "whats new", "what is new"],
-    answer:
-      "New arrivals are added regularly. Check the Products section for the latest items, or ask customer support about restocks of a particular item.",
-  },
-  {
-    intent: "wholesale",
-    keywords: ["wholesale", "bulk", "reseller", "resell", "large order"],
-    answer:
-      "For a bulk order, tell the shop which items and quantities you need and request a quotation. Wholesale availability and pricing are not confirmed by this demonstration.",
-  },
-  {
-    intent: "gift",
-    keywords: ["gift", "gifts", "gift wrap", "gift wrapping", "wrapping", "present", "voucher"],
-    answer:
-      "Gift wrapping and a personal message can be requested from the shop, subject to confirmation. This demonstration has no live gift-order checkout.",
-  },
-  {
-    intent: "products",
-    keywords: [
-      "product",
-      "sell",
-      "scarf",
-      "bag",
-      "bags",
-      "dress",
-      "gown",
-      "abaya",
-      "kaftan",
-      "heels",
-      "shoe",
-      "jewelry",
-      "accessories",
-      "women",
-      "ladies",
-      "fashion",
-      "clothes",
-      "available",
-    ],
-    answer:
-      "Shemar Collection specializes in women’s fashion items such as luxury dresses, gowns, scarves, handbags, abayas, kaftans, corporate wear, heels and fashion accessories.",
-  },
-  {
-    intent: "support",
-    keywords: [
-      "support",
-      "contact",
-      "help",
-      "agent",
-      "customer care",
-      "phone",
-      "whatsapp",
-    ],
-    answer:
-      "You can contact Shemar Collection support through WhatsApp, phone call, or the customer support form on the website. A human support officer can assist when the chatbot cannot resolve the issue.",
-  },
-  { intent: "account_access", keywords: ["log in", "login", "password", "sign in", "my account"], answer: "Please contact customer support for assistance with your account or password." },
-  { intent: "complaint", keywords: ["complaint", "not been attended", "not resolved", "dissatisfied"], answer: "We are sorry your concern remains unresolved. Please request human support for follow-up." },
-  { intent: "thanks", keywords: ["thank", "thanks", "thank you", "bye", "goodbye"], answer: "You are welcome! Thank you for shopping with Shemar Collection. Ask me anything else at any time." },
-  { intent: "service_information", keywords: ["what services", "services do you offer", "what can you help with", "how does it work"], answer: "I can help explain the sample collection, prices, sizing, delivery, payment options, returns and order questions. This is a demonstration, so real orders and payments are not connected." },
-  { intent: "payment_confirmation", keywords: ["payment confirmation", "i have paid", "i paid", "transfer receipt", "payment pending", "payment successful", "payment not reflecting"], answer: "Once a real payment has been made, the shop must confirm it through its verified payment channel. This demo cannot check transactions." },
-  { intent: "pay_on_delivery", keywords: ["pay on delivery", "cash on delivery", "payment on delivery", "pay when it arrives"], answer: "Payment on delivery depends on the merchant and destination. It is mentioned in this demo's sample policies, but confirm whether it is offered for a real order before relying on it." },
-  { intent: "wrong_item", keywords: ["wrong item", "incorrect item", "wrong colour sent", "wrong size sent", "sent the wrong item"], answer: "Sorry if an order arrives different from what you selected. Keep the packaging and order details, take a clear photo and contact the shop through its verified support channel for an exchange review." },
-  { intent: "damaged_item", keywords: ["arrived damaged", "damaged package", "item is damaged", "defective product", "torn dress"], answer: "If an item arrives damaged, keep the packaging, take photos of the problem and contact the seller promptly with the order reference. This demo cannot create a real return ticket." },
-  { intent: "checkout_support", keywords: ["checkout not working", "cannot checkout", "can't checkout", "cart error", "checkout error"], answer: "This storefront demonstrates adding products to a cart counter, but it does not process real checkouts. Please use the merchant's verified shop for orders and payments." },
-  { intent: "gift_delivery", keywords: ["send as a gift", "send to someone", "gift for someone", "deliver a gift"], answer: "A gift order would need the recipient's delivery arrangements confirmed by the shop. Gift wrapping is shown as a sample service, not a confirmed live order option." },
-  { intent: "returns_eligibility", keywords: ["return after", "refund timeline", "return window", "how many days to return"], answer: "The demonstration FAQ refers to contacting support within 24 hours of delivery for an issue. Actual return eligibility and refund timing must be confirmed against the shop's current policies." },
-  { intent: "store_pickup", keywords: ["can i collect", "pick up", "pickup", "collect in person", "self collection"], answer: "Collection arrangements depend on whether the shop has an active pickup location. This demo has no verified collection address, so confirm arrangements directly before travelling." },
-  { intent: "delivery_address", keywords: ["change delivery address", "change my delivery address", "wrong address", "update my address", "delivery address change"], answer: "If you need to change an address, contact the shop with your order reference before dispatch. This demo does not update real orders or addresses." },
-  { intent: "privacy", keywords: ["is this secure", "is my information safe", "privacy", "personal information", "card details", "is my data saved", "what do you store", "what data do you store", "demo store", "information does this demo store"], answer: "This chat is a browser-only demonstration. Conversation records are saved locally in this browser for the demo administrator view. Do not enter private account details, payment information or passwords." },
-  { intent: "preorder", keywords: ["preorder", "pre order", "reserve an item", "out of stock"], answer: "This sample catalogue is not linked to stock or reservations. A real preorder can only be confirmed by the shop through its official contact channel." },
-  { intent: "size_exchange", keywords: ["exchange my size", "exchange for another size", "swap for another size", "different size", "wrong size"], answer: "If a size does not fit, ask the shop about exchanging it before returning the garment. Keep the item in suitable condition and check the return requirements. This demo cannot open a real exchange request." },
-  { intent: "order_number", keywords: ["where do i find my order number", "lost my order number", "order reference", "order id"], answer: "A real order reference is usually in an order confirmation message or receipt. This demo does not generate order numbers or retrieve purchases. Please ask the shop if you cannot find yours." },
-  { intent: "late_delivery", keywords: ["order is late", "delivery is late", "delivery is delayed", "order is delayed", "delayed", "delay", "not delivered", "hasnt arrived", "has not arrived", "still waiting", "havent received my order"], answer: "Sorry your order is taking longer than expected. Courier delays can happen, especially for interstate deliveries. Contact the shop with your order reference so they can check with the courier. This demo cannot see real deliveries." },
-  { intent: "missing_item", keywords: ["missing item", "item missing", "is missing", "missing from my order", "incomplete order", "not everything arrived", "part of my order"], answer: "If part of your order is missing, check whether it was sent in separate packages, then contact the shop with your order reference and a photo of what you received. The shop can confirm and send the missing item." },
-  { intent: "order_confirmation", keywords: ["did my order go through", "order confirmation", "confirm my order", "is my order confirmed", "confirmation email", "confirmation message", "didnt get a confirmation"], answer: "A real order is confirmed by the shop after payment, usually by message or email. This demo does not create real orders, so no confirmation will be sent." },
-  { intent: "refund_status", keywords: ["my refund", "where is my refund", "refund status", "when will i get my refund", "refund not received", "how long does a refund take"], answer: "Once a return is approved, refunds are usually sent back through the original payment method. Bank transfers can take a few working days to reflect. The shop must confirm the status of a real refund." },
-  { intent: "installment", keywords: ["installment", "installments", "instalment", "instalments", "pay in parts", "part payment", "pay in instalments", "pay in installments", "pay small small", "layaway"], answer: "Part payment or instalments would need to be agreed with the shop before ordering. This demo does not process payments, so please ask customer support whether it is available for the item you want." },
-  { intent: "price_negotiation", keywords: ["last price", "final price", "price negotiable", "is the price negotiable", "reduce the price", "negotiate", "negotiable", "best price", "can you reduce"], answer: "Prices in the catalogue are fixed sample prices. For bulk orders or during promotions the shop may offer a better price, so ask customer support about current offers." },
-  { intent: "plus_size", keywords: ["plus size", "plus sizes", "big size", "bigger size", "curvy", "petite", "xl", "xxl", "3xl", "small size"], answer: "Shemar Collection aims to offer styles for a range of body types. Send your bust, waist and hip measurements to customer support and they can confirm which sizes or alterations are available." },
-  { intent: "modest_wear", keywords: ["modest", "modest wear", "modest dresses", "sell hijab", "sell hijabs", "hijab", "long sleeve", "long sleeves", "covered", "islamic wear", "jilbab"], answer: "For modest styles, see our abaya sets, kaftans and Ankara gowns, which come in longer lengths with fuller coverage. Customer support can suggest matching scarves." },
-  { intent: "styling_advice", keywords: ["what goes with", "match with", "matches with", "styling", "style me", "outfit idea", "outfit ideas", "what should i wear", "recommend", "suggest"], answer: "A simple luxury look pairs the black evening dress with the gold jewelry set and luxury heels. For a modest look, try an abaya set with the gold silk scarf and the elegant handbag." },
-  { intent: "jewelry", keywords: ["jewelry", "jewellery", "sell jewelry", "sell jewellery", "sell earrings", "sell necklaces", "necklace", "earrings", "bracelet", "gold set"], answer: "Our gold fashion jewelry set includes pieces that pair well with evening dresses and gowns. It is fashion jewelry, not solid gold. Ask customer support for exact pieces and finish." },
-  { intent: "holiday_hours", keywords: ["sunday", "sundays", "public holiday", "holiday", "holidays", "weekend", "christmas", "sallah", "eid"], answer: "Customer support is usually closed on Sundays and some public holidays. Messages received then are answered on the next working day, and deliveries may take longer around festive periods." },
-  { intent: "loyalty", keywords: ["loyalty", "reward", "rewards", "points", "vip", "membership", "returning customer"], answer: "This demo has no loyalty or rewards programme. A real shop may offer special deals to returning customers, so ask customer support about current offers." },
-  { intent: "social_media", keywords: ["instagram", "facebook", "tiktok", "twitter", "social media", "follow you", "newsletter"], answer: "Shemar Collection shares new arrivals and promotions on social media. Use only the shop's verified pages, and never send payment to an account you cannot verify." },
-  { intent: "leave_review", keywords: ["leave a review", "write a review", "give feedback", "reviews", "testimonial"], answer: "Thank you for wanting to share your experience! Use the rating buttons under my answers, or contact customer support to leave a review of your order." },
-];
 
 
 function Header({ cartCount, page, onTryChatbot }) {
@@ -390,7 +159,7 @@ function Header({ cartCount, page, onTryChatbot }) {
             Support
           </button>
           <a href="#admin" className={page === "admin" ? "text-[#D4AF37]" : "hover:text-[#D4AF37]"}>
-            Admin Demo
+            Admin
           </a>
         </nav>
 
@@ -417,7 +186,7 @@ function Header({ cartCount, page, onTryChatbot }) {
             <a href="#home" onClick={() => setOpen(false)}>Home</a>
             <a href="#products" onClick={() => setOpen(false)}>Products</a>
             <button type="button" className="text-left" onClick={() => { setOpen(false); onTryChatbot(); }}>Support</button>
-            <a href="#admin" onClick={() => setOpen(false)}>Admin Demo</a>
+            <a href="#admin" onClick={() => setOpen(false)}>Admin</a>
           </div>
         </div>
       )}
@@ -425,7 +194,7 @@ function Header({ cartCount, page, onTryChatbot }) {
   );
 }
 
-function Hero({ onTryChatbot, onAddToCart }) {
+function Hero({ products, onTryChatbot, onAddToCart }) {
   return (
     <section id="home" className="relative overflow-hidden bg-black text-white">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,#D4AF3725,transparent_35%),radial-gradient(circle_at_bottom_left,#ffffff12,transparent_35%)]" />
@@ -571,7 +340,7 @@ function ServiceHighlights() {
   );
 }
 
-function Products({ onAddToCart }) {
+function Products({ products, onAddToCart }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const categories = ["All", ...new Set(products.map((product) => product.category))];
@@ -686,13 +455,15 @@ function Products({ onAddToCart }) {
   );
 }
 
+const productImages = { dress: dressImage, handbag: handbagImage, heels: heelsImage };
+
 const welcomeMessage = {
   sender: "bot",
   text: "Hello! Welcome to Shemar Collection. Looking for a style, checking delivery, or need help with an order? Tell me what you need, or choose a question below.",
   intent: "greeting",
 };
 
-function ChatbotWidget({ open, setOpen, faqs, onConversation, onFeedback, onEscalation }) {
+function ChatbotWidget({ open, setOpen, faqs, products }) {
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState([welcomeMessage]);
   const [typing, setTyping] = useState(false);
@@ -700,9 +471,19 @@ function ChatbotWidget({ open, setOpen, faqs, onConversation, onFeedback, onEsca
   const [rated, setRated] = useState([]);
   const [escalated, setEscalated] = useState([]);
   const [conversationFinished, setConversationFinished] = useState(false);
-  // During the defence, the site build is supplied with a temporary key.
-  // Vite includes VITE_* values in the public JS bundle; use a disposable key.
-  const geminiKey = import.meta.env.VITE_SHEMAR_GEMINI_API_KEY?.trim() || "";
+  // The conversation whose support request is waiting for the customer's contact details.
+  const [contactFor, setContactFor] = useState(null);
+  const [contact, setContact] = useState("");
+  const savedOnServer = (recordId) => typeof recordId === "number";
+  const requestSupport = (reply) => {
+    if (savedOnServer(reply.recordId)) {
+      api.escalate({ conversation_id: reply.recordId, session_id: chatSessionId(), contact: contact.trim() || null })
+        .catch(() => setEscalated((current) => current.filter((id) => id !== reply.recordId)));
+    }
+    setEscalated((current) => [...current, reply.recordId]);
+    setContactFor(null);
+    setContact("");
+  };
 
   const lastMessage = messages[messages.length - 1];
   const latestReply = !typing && lastMessage?.sender === "bot" && lastMessage.recordId ? lastMessage : null;
@@ -764,26 +545,34 @@ function ChatbotWidget({ open, setOpen, faqs, onConversation, onFeedback, onEsca
     );
     if (!prepared) return;
 
-    const recordId = demoRecordId();
     setMessages((prev) => [...prev, { sender: "user", text: cleanMessage }]);
     setMessage("");
     setTyping(true);
     setShowSamples(false);
     setConversationFinished(false);
+    setContactFor(null);
 
+    // The server stores the exchange and, when AI answers are on, writes the reply.
+    // If it cannot be reached the customer still gets the prepared answer.
     let reply = prepared.answer;
     let intent = prepared.intent;
-    if (geminiKey) {
-      try {
-        reply = await answerWithGemini(
-          geminiKey, cleanMessage, messages, faqs, products
-        );
-        intent = "gemini";
-      } catch {
-        reply = "Sorry, I couldn't complete that request just now. " + prepared.answer;
-      }
-    } else {
-      await new Promise((resolve) => window.setTimeout(resolve, 650));
+    let recordId = `local-${Date.now()}`;
+    try {
+      const saved = await api.chat({
+        session_id: chatSessionId(),
+        question: cleanMessage.slice(0, 1000),
+        prepared_answer: prepared.answer,
+        prepared_intent: prepared.intent,
+        history: messages
+          .filter((item) => item.sender === "user" || item.recordId)
+          .slice(-8)
+          .map(({ sender, text }) => ({ sender, text: text.slice(0, 4000) })),
+      });
+      reply = saved.answer;
+      intent = saved.intent;
+      recordId = saved.id;
+    } catch {
+      await new Promise((resolve) => window.setTimeout(resolve, 400));
     }
 
     setMessages((prev) => [...prev, {
@@ -794,13 +583,6 @@ function ChatbotWidget({ open, setOpen, faqs, onConversation, onFeedback, onEsca
       question: cleanMessage,
       suggestions: prepared.suggestions,
     }]);
-    onConversation({
-      id: recordId,
-      question: cleanMessage,
-      answer: reply,
-      intent,
-      createdAt: new Date().toISOString(),
-    });
     setTyping(false);
   };
 
@@ -906,17 +688,23 @@ function ChatbotWidget({ open, setOpen, faqs, onConversation, onFeedback, onEsca
                         className="rounded-lg bg-[#D4AF37] px-3 py-2 text-[11px] font-semibold text-[#1A160F] transition hover:bg-[#F0D681]">
                         Finish conversation
                       </button>
-                      <button type="button" disabled={escalated.includes(latestReply.recordId)}
-                        onClick={() => {
-                          onEscalation({ id: demoRecordId(), conversationId: latestReply.recordId, question: latestReply.question, intent: latestReply.intent, status: "Pending", createdAt: new Date().toISOString() });
-                          setEscalated((current) => [...current, latestReply.recordId]);
-                        }}
+                      <button type="button" disabled={escalated.includes(latestReply.recordId) || contactFor === latestReply.recordId}
+                        onClick={() => setContactFor(latestReply.recordId)}
                         className="rounded-lg border border-white/25 px-3 py-2 text-[11px] font-medium text-[#F3F0E7] transition hover:border-[#D4AF37]/60 disabled:cursor-default disabled:opacity-60">
-                        {escalated.includes(latestReply.recordId) ? "Demo request recorded" : "Request human support"}
+                        {escalated.includes(latestReply.recordId) ? "Support request sent" : "Request human support"}
                       </button>
                     </div>
+                    {contactFor === latestReply.recordId && (
+                      <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); requestSupport(latestReply); }}>
+                        <input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={160} autoFocus
+                          placeholder="Phone or email so we can reach you" aria-label="Phone or email so we can reach you"
+                          className="min-w-0 flex-1 rounded-lg border border-[#D4AF37]/30 bg-[#0B0A09] px-3 py-2 text-[11px] text-white outline-none placeholder:text-neutral-500 focus:border-[#D4AF37]" />
+                        <button type="submit" disabled={contact.trim().length < 3}
+                          className="rounded-lg bg-[#D4AF37] px-3 py-2 text-[11px] font-semibold text-[#1A160F] disabled:opacity-50">Send</button>
+                      </form>
+                    )}
                     {escalated.includes(latestReply.recordId) && (
-                      <p className="text-[10px] leading-4 text-[#AFA996]">This request is saved in the demo dashboard; no real agent is contacted.</p>
+                      <p className="text-[10px] leading-4 text-[#AFA996]">Your request has been passed to the Shemar team, who will contact you.</p>
                     )}
                   </>
                 )}
@@ -925,14 +713,16 @@ function ChatbotWidget({ open, setOpen, faqs, onConversation, onFeedback, onEsca
                     <p className="text-sm font-semibold text-[#F4E5BD]">Thank you for chatting with Shemar!</p>
                     <p className="text-xs leading-5 text-[#B6AD96]">
                       {rated.includes(latestReply.recordId)
-                        ? "Your feedback has been recorded in this browser."
+                        ? "Thank you, your feedback has been recorded."
                         : "Before you go, was the conversation helpful?"}
                     </p>
                     {!rated.includes(latestReply.recordId) && (
                       <div className="flex flex-wrap gap-2">
                         {["Helpful", "Not helpful"].map((rating) => (
                           <button key={rating} type="button" onClick={() => {
-                            onFeedback({ id: demoRecordId(), conversationId: latestReply.recordId, question: latestReply.question, intent: latestReply.intent, rating, createdAt: new Date().toISOString() });
+                            if (savedOnServer(latestReply.recordId)) {
+                              api.feedback({ conversation_id: latestReply.recordId, session_id: chatSessionId(), rating }).catch(() => {});
+                            }
                             setRated((current) => [...current, latestReply.recordId]);
                           }} className="rounded-lg border border-[#D4AF37]/40 px-3 py-2 text-xs text-[#ECD28A] transition hover:bg-[#D4AF37]/15">
                             {rating === "Helpful" ? "👍 Helpful" : "👎 Not helpful"}
@@ -1014,95 +804,6 @@ function ChatbotWidget({ open, setOpen, faqs, onConversation, onFeedback, onEsca
   );
 }
 
-function AdminPreview({ demo, saveFaq, deleteFaq, setStatus, resetDemo }) {
-  const [view, setView] = useState("FAQs");
-  const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({ intent: "", keywords: "", answer: "" });
-  const [error, setError] = useState("");
-  const clear = () => { setEditing(null); setForm({ intent: "", keywords: "", answer: "" }); setError(""); };
-  const submit = (event) => {
-    event.preventDefault();
-    const intent = form.intent.trim().toLowerCase().replace(/\s+/g, "_");
-    const keywords = form.keywords.split(",").map((v) => v.trim().toLowerCase()).filter(Boolean);
-    if (!intent || !keywords.length || !form.answer.trim()) { setError("Complete all fields."); return; }
-    if (demo.faqs.some((x) => x.intent === intent && x.id !== editing)) { setError("Intent already exists."); return; }
-    saveFaq({ id: editing || demoRecordId(), intent, keywords, answer: form.answer.trim() });
-    clear();
-  };
-  const sections = {
-    FAQs: demo.faqs,
-    Conversations: demo.conversations,
-    Feedback: demo.feedback,
-    Escalations: demo.escalations,
-  };
-  return <section id="admin" className="min-h-[calc(100vh-81px)] bg-[#070707] py-16 text-white">
-    <div className="mx-auto max-w-7xl px-4">
-      <a href="#home" className="mb-6 inline-flex items-center gap-2 text-sm text-neutral-400 hover:text-[#D4AF37]">← Back to store</a>
-      <p className="font-semibold uppercase tracking-wider text-[#D4AF37]">Browser-local demonstration</p>
-      <h2 className="mt-3 text-3xl font-black">Interactive chatbot administration</h2>
-      <p className="mt-3 max-w-4xl text-sm leading-7 text-neutral-400">
-        This interface simulates backend behaviour in your browser. Records are stored only in this browser,
-        not on a server. There is no real login protection, central database, human-agent integration or pre-trained NLP model.
-        Do not enter actual customer or private information.
-      </p>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          ["Conversations", demo.conversations.length], ["FAQs", demo.faqs.length],
-          ["Feedback", demo.feedback.length], ["Pending escalations", demo.escalations.filter((x) => x.status === "Pending").length],
-        ].map(([label, value]) => <div key={label} className="rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-5">
-          <p className="text-xs text-neutral-400">{label}</p>
-          <p className="mt-2 text-3xl font-black text-[#D4AF37]">{value}</p>
-        </div>)}
-      </div>
-      <div className="mt-8 flex flex-wrap gap-2">
-        {Object.keys(sections).map((name) => <button key={name} onClick={() => setView(name)}
-          className={view === name ? "rounded-xl bg-[#D4AF37] px-4 py-2 text-sm font-semibold text-black" : "rounded-xl border border-[#D4AF37]/30 px-4 py-2 text-sm"}>
-          {name}</button>)}
-        <button className="ml-auto rounded-xl border border-white/30 px-4 py-2 text-sm" onClick={() => {
-          if (window.confirm("Reset all browser-local demonstration records?")) { resetDemo(); clear(); }
-        }}>Reset demo</button>
-      </div>
-      {view === "FAQs" && <form onSubmit={submit} className="mt-5 grid gap-3 rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-4 md:grid-cols-[1fr_1fr_2fr_auto]">
-        <input aria-label="Intent name" placeholder="Intent name" value={form.intent}
-          onChange={(e) => setForm((x) => ({ ...x, intent: e.target.value }))} className="rounded-lg border border-white/20 bg-black p-2 text-sm" />
-        <input aria-label="Comma separated keywords" placeholder="Keywords, comma separated" value={form.keywords}
-          onChange={(e) => setForm((x) => ({ ...x, keywords: e.target.value }))} className="rounded-lg border border-white/20 bg-black p-2 text-sm" />
-        <textarea aria-label="Prepared answer" placeholder="Prepared answer" rows={2} value={form.answer}
-          onChange={(e) => setForm((x) => ({ ...x, answer: e.target.value }))} className="rounded-lg border border-white/20 bg-black p-2 text-sm" />
-        <div className="flex flex-col gap-2"><button type="submit" className="rounded-lg bg-[#D4AF37] px-4 py-2 text-sm font-semibold text-black">Save</button>
-          <button type="button" onClick={clear} className="rounded-lg border border-white/20 px-4 py-2 text-sm">Clear</button></div>
-        {error && <p className="text-xs text-red-300">{error}</p>}
-      </form>}
-      <div className="mt-5 max-h-[35rem] space-y-3 overflow-y-auto">
-        {sections[view].map((row) => <div key={row.id} className="rounded-2xl border border-white/15 bg-[#111111] p-4 text-sm">
-          {view === "FAQs" ? <>
-            <h3 className="font-bold text-[#D4AF37]">{row.intent}</h3>
-            <p className="mt-1 text-xs text-neutral-400">{row.keywords.join(", ")}</p>
-            <p className="mt-2">{row.answer}</p>
-            <div className="mt-3 flex gap-4">
-              <button className="text-[#D4AF37] underline" onClick={() => {
-                setEditing(row.id); setForm({ intent: row.intent, keywords: row.keywords.join(", "), answer: row.answer }); setError("");
-              }}>Edit</button>
-              <button className="text-red-300 underline" onClick={() => {
-                if (window.confirm("Delete this demo FAQ?")) deleteFaq(row.id);
-              }}>Delete</button>
-            </div>
-          </> : <>
-            <p className="text-xs text-[#D4AF37]">{row.intent || row.rating || row.status || "Customer enquiry"} · {new Date(row.createdAt).toLocaleString()}</p>
-            <p className="mt-2">{row.question}</p>
-            {row.answer && <p className="mt-2 text-neutral-400">{row.answer}</p>}
-            {view === "Escalations" && <select value={row.status} onChange={(e) => setStatus(row.id, e.target.value)}
-              aria-label="Demo escalation status" className="mt-3 rounded-lg border border-[#D4AF37]/30 bg-black p-2 text-[#D4AF37]">
-              <option value="Pending">Pending</option><option value="In review">In review</option><option value="Resolved">Resolved (demo)</option>
-            </select>}
-          </>}
-        </div>)}
-        {!sections[view].length && <p className="text-sm text-neutral-400">No records yet. Try the chat demonstration.</p>}
-      </div>
-    </div>
-  </section>;
-}
-
 function HowItWorks() {
   const steps = [
     { title: "Customer Question", text: "The customer enters a support request.", icon: MessageCircle },
@@ -1145,9 +846,17 @@ export default function ShemarCollectionChatbotDemo() {
   const [cartCount, setCartCount] = useState(0);
   const [chatOpen, setChatOpen] = useState(false);
   const [cartNotice, setCartNotice] = useState("");
-  const [demo, setDemo] = useState(() => loadDemoState(knowledgeBase));
+  const [faqs, setFaqs] = useState(knowledgeBase);
+  const [products, setProducts] = useState(seedProducts);
+  // The site keeps working on its built-in FAQs and catalogue when the server cannot be reached.
+  const loadFaqs = () => api.faqs().then((rows) => rows.length && setFaqs(rows)).catch(() => {});
+  const loadProducts = () => api.products().then((rows) => rows.length && setProducts(rows.map((row) => ({
+    ...row,
+    price: formatNaira(row.price_kobo),
+    image: productImages[row.image] || (/^(https:\/\/|\/)/.test(row.image || "") ? row.image : null),
+  })))).catch(() => {});
+  useEffect(() => { loadFaqs(); loadProducts(); }, []);
   const [page, setPage] = useState(() => (window.location.hash === "#admin" ? "admin" : "store"));
-  useEffect(() => { saveDemoState(demo); }, [demo]);
   useEffect(() => {
     const onHashChange = () => setPage(window.location.hash === "#admin" ? "admin" : "store");
     window.addEventListener("hashchange", onHashChange);
@@ -1159,9 +868,6 @@ export default function ShemarCollectionChatbotDemo() {
     if (target) target.scrollIntoView();
     else window.scrollTo(0, 0);
   }, [page]);
-  const addRecord = (key, row) => setDemo((state) => ({ ...state, [key]: [row, ...state[key]] }));
-  const saveFaq = (row) => setDemo((state) => ({ ...state, faqs: state.faqs.some((v) => v.id === row.id) ? state.faqs.map((v) => v.id === row.id ? row : v) : [...state.faqs, row] }));
-
   const addToCart = (product) => {
     setCartCount((count) => count + 1);
     setCartNotice(`${product.name} added to cart`);
@@ -1172,22 +878,19 @@ export default function ShemarCollectionChatbotDemo() {
     <div className="min-h-screen bg-black text-white">
       <Header cartCount={cartCount} page={page} onTryChatbot={() => setChatOpen(true)} />
       {page === "admin" ? (
-        <AdminPreview demo={demo} saveFaq={saveFaq}
-          deleteFaq={(id) => setDemo((state) => ({ ...state, faqs: state.faqs.filter((v) => v.id !== id) }))}
-          setStatus={(id, status) => setDemo((state) => ({ ...state, escalations: state.escalations.map((v) => v.id === id ? { ...v, status } : v) }))}
-          resetDemo={() => setDemo(initialDemoState(knowledgeBase))} />
+        <Admin onFaqsChanged={loadFaqs} onProductsChanged={loadProducts} />
       ) : (
         <>
-          <Hero onTryChatbot={() => setChatOpen(true)} onAddToCart={addToCart} />
+          <Hero products={products} onTryChatbot={() => setChatOpen(true)} onAddToCart={addToCart} />
           <ServiceHighlights />
-          <Products onAddToCart={addToCart} />
+          <Products products={products} onAddToCart={addToCart} />
           <HowItWorks />
         </>
       )}
 
       <footer className="border-t border-[#D4AF37]/20 bg-black px-4 py-10 text-center text-sm text-neutral-500">
         <p>
-          © 2026 Shemar Collection. Demonstration catalogue and browser-local customer support; no real backend or deployed NLP model.
+          © 2026 Shemar Collection. All rights reserved.
         </p>
       </footer>
 
@@ -1200,10 +903,7 @@ export default function ShemarCollectionChatbotDemo() {
           <span className="mr-2 text-[#D4AF37]">✓</span>{cartNotice}
         </motion.div>
       )}
-      <ChatbotWidget open={chatOpen} setOpen={setChatOpen} faqs={demo.faqs}
-        onConversation={(row) => addRecord("conversations", row)}
-        onFeedback={(row) => addRecord("feedback", row)}
-        onEscalation={(row) => addRecord("escalations", row)} />
+      <ChatbotWidget open={chatOpen} setOpen={setChatOpen} faqs={faqs} products={products} />
     </div>
   );
 }

@@ -1,0 +1,300 @@
+import hashlib
+import hmac
+import json
+
+from app import gemini, paystack
+from app.config import get_settings
+from app.security import limiter
+
+SESSION = "session-abc-123"
+CHAT = {"session_id": SESSION, "question": "Do you deliver to Kano?",
+        "prepared_answer": "Delivery is available.", "prepared_intent": "delivery"}
+CUSTOMER = {"customer_name": "Amina Bello", "email": "amina@example.com", "phone": "+234 801 234 5678",
+            "address": "12 Zoo Road, Kano"}
+
+
+def chat(client, **extra):
+    return client.post("/chat", json={**CHAT, **extra})
+
+
+def order(client, items=None):
+    return client.post("/orders", json={**CUSTOMER, "items": items or [{"product_id": 1, "quantity": 2}]})
+
+
+# Catalogue and FAQs
+
+def test_seeded_faqs_and_products_are_public(client):
+    faqs = client.get("/faqs").json()
+    assert len(faqs) == 58 and faqs[0]["intent"] == "greeting"
+    products = client.get("/products").json()
+    assert len(products) == 9
+    assert products[0] == {"id": 1, "name": "Luxury Black Evening Dress", "category": "Fashion Dress",
+                           "price_kobo": 5800000, "rating": 4.9, "image": "dress", "in_stock": True}
+
+
+def test_cors_allows_only_the_shop(client):
+    allowed = client.get("/faqs", headers={"Origin": "https://shemar.store"})
+    assert allowed.headers["access-control-allow-origin"] == "https://shemar.store"
+    other = client.get("/faqs", headers={"Origin": "https://evil.example"})
+    assert "access-control-allow-origin" not in other.headers
+
+
+# Chat
+
+def test_chat_stores_the_prepared_answer_when_ai_is_off(client, admin):
+    reply = chat(client).json()
+    assert reply["answer"] == "Delivery is available." and reply["intent"] == "delivery"
+    rows = client.get("/admin/conversations", headers=admin).json()
+    assert [(r["id"], r["question"], r["intent"]) for r in rows] == [(reply["id"], "Do you deliver to Kano?", "delivery")]
+
+
+def test_chat_uses_gemini_when_configured(client, monkeypatch):
+    get_settings().gemini_api_key = "key"
+    seen = {}
+
+    def fake(question, history, faqs, products):
+        seen.update(question=question, history=len(history), faqs=len(faqs), products=len(products))
+        return "Yes, we deliver to Kano."
+
+    monkeypatch.setattr(gemini, "answer", fake)
+    reply = chat(client, history=[{"sender": "user", "text": "Hi"}, {"sender": "bot", "text": "Hello"}]).json()
+    assert reply["answer"] == "Yes, we deliver to Kano." and reply["intent"] == "gemini"
+    assert seen == {"question": "Do you deliver to Kano?", "history": 2, "faqs": 58, "products": 9}
+
+
+def test_chat_falls_back_when_gemini_fails(client, monkeypatch):
+    get_settings().gemini_api_key = "key"
+
+    def broken(*args):
+        raise RuntimeError("down")
+
+    monkeypatch.setattr(gemini, "answer", broken)
+    reply = chat(client).json()
+    assert reply["answer"] == "Delivery is available." and reply["intent"] == "delivery"
+
+
+def test_chat_rejects_bad_input_and_is_rate_limited(client):
+    assert chat(client, question="").status_code == 422
+    assert chat(client, session_id="x").status_code == 422
+    limiter.hits.clear()
+    statuses = [chat(client).status_code for _ in range(21)]
+    assert statuses[:20] == [200] * 20 and statuses[20] == 429
+
+
+def test_feedback_and_escalation_need_the_owning_session(client, admin):
+    conversation_id = chat(client).json()["id"]
+    stranger = {"conversation_id": conversation_id, "session_id": "someone-else-1"}
+    assert client.post("/feedback", json={**stranger, "rating": "Helpful"}).status_code == 404
+    assert client.post("/escalations", json=stranger).status_code == 404
+
+    mine = {"conversation_id": conversation_id, "session_id": SESSION}
+    assert client.post("/feedback", json={**mine, "rating": "Helpful"}).status_code == 201
+    assert client.post("/feedback", json={**mine, "rating": "Not helpful"}).status_code == 201
+    assert client.post("/feedback", json={**mine, "rating": "Great"}).status_code == 422
+    feedback = client.get("/admin/feedback", headers=admin).json()
+    assert [(f["rating"], f["question"]) for f in feedback] == [("Not helpful", "Do you deliver to Kano?")]
+
+    assert client.post("/escalations", json={**mine, "contact": "0801 234 5678"}).status_code == 201
+    assert client.post("/escalations", json=mine).status_code == 201
+    rows = client.get("/admin/escalations", headers=admin).json()
+    assert len(rows) == 1 and rows[0]["status"] == "Pending" and rows[0]["contact"] == "0801 234 5678"
+    changed = client.patch(f"/admin/escalations/{rows[0]['id']}", json={"status": "Resolved"}, headers=admin)
+    assert changed.json()["status"] == "Resolved"
+    assert client.get("/admin/summary", headers=admin).json()["pending_escalations"] == 0
+
+
+# Admin
+
+def test_admin_routes_need_a_valid_token(client):
+    for path in ("summary", "conversations", "feedback", "escalations", "products", "orders"):
+        assert client.get(f"/admin/{path}").status_code == 401
+    assert client.get("/admin/summary", headers={"Authorization": "Bearer nonsense"}).status_code == 401
+    assert client.post("/admin/faqs", json={"intent": "x", "keywords": ["x"], "answer": "x"}).status_code == 401
+    assert client.delete("/admin/faqs/1").status_code == 401
+    assert client.patch("/admin/orders/1", json={"status": "paid"}).status_code == 401
+
+
+def test_login_rejects_wrong_password_and_locks_out(client):
+    wrong = {"username": "owner", "password": "wrong"}
+    assert client.post("/admin/login", json=wrong).status_code == 401
+    assert client.post("/admin/login", json={"username": "nobody", "password": "correct-horse-1"}).status_code == 401
+    for _ in range(6):
+        client.post("/admin/login", json=wrong)
+    assert client.post("/admin/login", json={"username": "owner", "password": "correct-horse-1"}).status_code == 429
+
+
+def test_admin_can_change_password(client, admin):
+    bad = client.post("/admin/password", headers=admin, json={"current_password": "nope", "new_password": "another-pass-22"})
+    assert bad.status_code == 403
+    short = client.post("/admin/password", headers=admin, json={"current_password": "correct-horse-1", "new_password": "short"})
+    assert short.status_code == 422
+    ok = client.post("/admin/password", headers=admin, json={"current_password": "correct-horse-1", "new_password": "another-pass-22"})
+    assert ok.status_code == 200
+    assert client.post("/admin/login", json={"username": "owner", "password": "correct-horse-1"}).status_code == 401
+    assert client.post("/admin/login", json={"username": "owner", "password": "another-pass-22"}).status_code == 200
+
+
+def test_admin_manages_faqs(client, admin):
+    new = {"intent": "pop_up_shop", "keywords": ["where are you", "location"], "answer": "We are online."}
+    created = client.post("/admin/faqs", json=new, headers=admin)
+    assert created.status_code == 201
+    faq_id = created.json()["id"]
+    assert client.get("/faqs").json()[-1]["intent"] == "pop_up_shop"
+    assert client.post("/admin/faqs", json=new, headers=admin).status_code == 409
+    assert client.post("/admin/faqs", json={**new, "intent": "Bad Intent"}, headers=admin).status_code == 422
+    assert client.put(f"/admin/faqs/{faq_id}", json={**new, "intent": "greeting"}, headers=admin).status_code == 409
+    updated = client.put(f"/admin/faqs/{faq_id}", json={**new, "answer": "Kano."}, headers=admin)
+    assert updated.json()["answer"] == "Kano."
+    assert client.delete(f"/admin/faqs/{faq_id}", headers=admin).status_code == 204
+    assert client.delete(f"/admin/faqs/{faq_id}", headers=admin).status_code == 404
+    assert len(client.get("/faqs").json()) == 58
+
+
+def test_admin_manages_products(client, admin):
+    new = {"name": "Silk Hijab", "category": "Scarf", "price_kobo": 900000}
+    created = client.post("/admin/products", json=new, headers=admin).json()
+    assert created["active"] and created["in_stock"]
+    assert client.post("/admin/products", json={**new, "price_kobo": 0}, headers=admin).status_code == 422
+    hidden = client.put(f"/admin/products/{created['id']}", json={**new, "active": False}, headers=admin)
+    assert hidden.json()["active"] is False
+    assert all(p["id"] != created["id"] for p in client.get("/products").json())
+    assert len(client.get("/admin/products", headers=admin).json()) == 10
+
+
+# Orders
+
+def test_order_total_comes_from_database_prices(client, admin):
+    response = order(client, [{"product_id": 1, "quantity": 2}, {"product_id": 3, "quantity": 1},
+                              {"product_id": 1, "quantity": 1}])
+    assert response.status_code == 201
+    body = response.json()
+    assert body["reference"].startswith("SHM-") and body["status"] == "pending_payment"
+    assert body["total_kobo"] == 3 * 5800000 + 4500000
+    assert sorted((i["product_id"], i["quantity"]) for i in body["items"]) == [(1, 3), (3, 1)]
+    assert "email" not in body
+    listed = client.get("/admin/orders", headers=admin).json()
+    assert listed[0]["email"] == "amina@example.com" and listed[0]["address"] == "12 Zoo Road, Kano"
+
+
+def test_order_rejects_unsellable_items_and_bad_details(client, admin):
+    assert order(client, [{"product_id": 999, "quantity": 1}]).status_code == 422
+    assert order(client, [{"product_id": 1, "quantity": 0}]).status_code == 422
+    assert order(client, [{"product_id": 1, "quantity": 15}, {"product_id": 1, "quantity": 15}]).status_code == 422
+    assert client.post("/orders", json={**CUSTOMER, "email": "not-an-email", "items": [{"product_id": 1, "quantity": 1}]}).status_code == 422
+    assert client.post("/orders", json={**CUSTOMER, "items": []}).status_code == 422
+    product = {"name": "Luxury Black Evening Dress", "category": "Fashion Dress", "price_kobo": 5800000}
+    client.put("/admin/products/1", json={**product, "in_stock": False}, headers=admin)
+    assert order(client).status_code == 422
+    client.put("/admin/products/1", json={**product, "active": False}, headers=admin)
+    assert order(client).status_code == 422
+
+
+def test_order_lookup_needs_the_matching_email(client):
+    reference = order(client).json()["reference"]
+    assert client.get(f"/orders/{reference}", params={"email": "AMINA@example.com"}).status_code == 200
+    assert client.get(f"/orders/{reference.lower()}", params={"email": "amina@example.com"}).status_code == 200
+    assert client.get(f"/orders/{reference}", params={"email": "other@example.com"}).status_code == 404
+    assert client.get("/orders/SHM-NOPE", params={"email": "amina@example.com"}).status_code == 404
+    assert client.get(f"/orders/{reference}").status_code == 422
+
+
+def test_admin_changes_order_status(client, admin):
+    order(client)
+    order_id = client.get("/admin/orders", headers=admin).json()[0]["id"]
+    assert client.patch(f"/admin/orders/{order_id}", json={"status": "shipped"}, headers=admin).json()["status"] == "shipped"
+    assert client.patch(f"/admin/orders/{order_id}", json={"status": "lost"}, headers=admin).status_code == 422
+
+
+# Payments
+
+def enable_paystack(monkeypatch, verify_result=None):
+    get_settings().paystack_secret_key = "sk_test_secret"
+    started = []
+
+    def initialize(email, amount_kobo, reference, order_reference):
+        started.append((email, amount_kobo, reference, order_reference))
+        return f"https://checkout.paystack.com/{reference}"
+
+    monkeypatch.setattr(paystack, "initialize", initialize)
+    monkeypatch.setattr(paystack, "verify", lambda reference: verify_result(reference))
+    return started
+
+
+def webhook(client, payload, secret="sk_test_secret"):
+    body = json.dumps(payload).encode()
+    signature = hmac.new(secret.encode(), body, hashlib.sha512).hexdigest()
+    return client.post("/payments/paystack/webhook", content=body,
+                       headers={"x-paystack-signature": signature, "Content-Type": "application/json"})
+
+
+def charge(reference, amount, status="success", currency="NGN"):
+    return {"event": "charge.success", "data": {"reference": reference, "amount": amount,
+                                                "currency": currency, "status": status, "channel": "card"}}
+
+
+def test_payment_is_off_without_a_key(client):
+    reference = order(client).json()["reference"]
+    assert client.post(f"/orders/{reference}/pay", json={"email": "amina@example.com"}).status_code == 503
+    assert webhook(client, charge("x", 1)).status_code == 401
+
+
+def test_pay_then_webhook_marks_the_order_paid(client, monkeypatch):
+    started = enable_paystack(monkeypatch)
+    placed = order(client).json()
+    reference, total = placed["reference"], placed["total_kobo"]
+    assert client.post(f"/orders/{reference}/pay", json={"email": "wrong@example.com"}).status_code == 404
+    pay = client.post(f"/orders/{reference}/pay", json={"email": "amina@example.com"}).json()
+    assert pay == {"payment_reference": f"{reference}-1", "authorization_url": f"https://checkout.paystack.com/{reference}-1"}
+    assert started == [("amina@example.com", total, f"{reference}-1", reference)]
+    # A second attempt gets a new reference.
+    assert client.post(f"/orders/{reference}/pay", json={"email": "amina@example.com"}).json()["payment_reference"] == f"{reference}-2"
+
+    assert webhook(client, charge(f"{reference}-1", total)).status_code == 200
+    paid = client.get(f"/orders/{reference}", params={"email": "amina@example.com"}).json()
+    assert paid["status"] == "paid" and paid["paid_at"]
+    assert webhook(client, charge(f"{reference}-1", total)).status_code == 200  # Paystack may repeat it.
+    assert client.post(f"/orders/{reference}/pay", json={"email": "amina@example.com"}).status_code == 409
+
+
+def test_webhook_rejects_bad_signature_and_wrong_amount(client, monkeypatch):
+    enable_paystack(monkeypatch)
+    placed = order(client).json()
+    reference, total = placed["reference"], placed["total_kobo"]
+    client.post(f"/orders/{reference}/pay", json={"email": "amina@example.com"})
+    status = lambda: client.get(f"/orders/{reference}", params={"email": "amina@example.com"}).json()["status"]
+
+    assert webhook(client, charge(f"{reference}-1", total), secret="attacker").status_code == 401
+    assert client.post("/payments/paystack/webhook", json=charge(f"{reference}-1", total)).status_code == 401
+    assert status() == "pending_payment"
+    assert webhook(client, charge(f"{reference}-1", 100)).status_code == 200
+    assert webhook(client, charge(f"{reference}-1", total, currency="USD")).status_code == 200
+    assert webhook(client, charge("SHM-UNKNOWN-1", total)).status_code == 200
+    assert webhook(client, {"event": "transfer.success", "data": {"reference": f"{reference}-1", "amount": total, "currency": "NGN", "status": "success"}}).status_code == 200
+    assert status() == "pending_payment"
+
+
+def test_verify_endpoint_confirms_payment_with_paystack(client, monkeypatch):
+    result = {"status": "abandoned"}
+    enable_paystack(monkeypatch, lambda reference: {"reference": reference, "currency": "NGN", **result})
+    placed = order(client).json()
+    reference, total = placed["reference"], placed["total_kobo"]
+    assert client.get("/payments/verify/SHM-NOPE-1").status_code == 404
+    client.post(f"/orders/{reference}/pay", json={"email": "amina@example.com"})
+    client.post(f"/orders/{reference}/pay", json={"email": "amina@example.com"})
+
+    first = client.get(f"/payments/verify/{reference}-1").json()
+    assert first == {"order_reference": reference, "order_status": "pending_payment", "payment_status": "failed"}
+    result.update(status="success", amount=total)
+    second = client.get(f"/payments/verify/{reference}-2").json()
+    assert second == {"order_reference": reference, "order_status": "paid", "payment_status": "success"}
+
+
+def test_paystack_failure_starting_a_payment_is_reported(client, monkeypatch):
+    enable_paystack(monkeypatch)
+
+    def broken(*args):
+        raise RuntimeError("down")
+
+    monkeypatch.setattr(paystack, "initialize", broken)
+    reference = order(client).json()["reference"]
+    assert client.post(f"/orders/{reference}/pay", json={"email": "amina@example.com"}).status_code == 502

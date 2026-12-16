@@ -1,0 +1,159 @@
+from datetime import datetime
+from typing import Annotated, Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+
+Text = lambda low, high: Annotated[str, StringConstraints(strip_whitespace=True, min_length=low, max_length=high)]
+SessionId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9-]{8,64}$")]
+ORDER_STATUSES = ("pending_payment", "paid", "processing", "shipped", "delivered", "cancelled")
+
+
+class Out(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class FaqIn(BaseModel):
+    intent: Annotated[str, StringConstraints(pattern=r"^[a-z0-9_]{1,80}$")]
+    keywords: Annotated[list[Text(1, 80)], Field(min_length=1, max_length=80)]
+    answer: Text(1, 4000)
+
+
+class FaqOut(Out):
+    id: int
+    intent: str
+    keywords: list[str]
+    answer: str
+
+
+class ProductIn(BaseModel):
+    name: Text(1, 160)
+    category: Text(1, 80)
+    price_kobo: int = Field(gt=0, le=10_000_000_00)
+    rating: Optional[float] = Field(default=None, ge=0, le=5)
+    image: Optional[Text(1, 500)] = None
+    in_stock: bool = True
+    active: bool = True
+
+
+class ProductOut(Out):
+    id: int
+    name: str
+    category: str
+    price_kobo: int
+    rating: Optional[float]
+    image: Optional[str]
+    in_stock: bool
+
+
+class AdminProductOut(ProductOut):
+    active: bool
+
+
+class ChatTurn(BaseModel):
+    sender: Literal["user", "bot"]
+    text: Text(1, 4000)
+
+
+class ChatIn(BaseModel):
+    session_id: SessionId
+    question: Text(1, 1000)
+    # The site matches the question against the FAQs itself and sends what it found.
+    # The server uses it as the answer when AI answers are off or fail.
+    prepared_answer: Text(1, 4000)
+    prepared_intent: Text(1, 80)
+    history: list[ChatTurn] = Field(default_factory=list, max_length=12)
+
+
+class ChatOut(BaseModel):
+    id: int
+    answer: str
+    intent: str
+
+
+class FeedbackIn(BaseModel):
+    conversation_id: int
+    session_id: SessionId
+    rating: Literal["Helpful", "Not helpful"]
+
+
+class EscalationIn(BaseModel):
+    conversation_id: int
+    session_id: SessionId
+    contact: Optional[Text(3, 160)] = None
+
+
+class EscalationStatusIn(BaseModel):
+    status: Literal["Pending", "In review", "Resolved"]
+
+
+class OrderItemIn(BaseModel):
+    product_id: int
+    quantity: int = Field(ge=1, le=20)
+
+
+class OrderIn(BaseModel):
+    customer_name: Text(2, 120)
+    email: EmailStr
+    phone: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\+?[0-9 ()-]{7,30}$")]
+    address: Text(5, 500)
+    note: Optional[Text(1, 500)] = None
+    items: Annotated[list[OrderItemIn], Field(min_length=1, max_length=30)]
+
+
+class OrderItemOut(Out):
+    product_id: int
+    name: str
+    unit_price_kobo: int
+    quantity: int
+
+
+class OrderOut(Out):
+    reference: str
+    status: str
+    total_kobo: int
+    created_at: datetime
+    paid_at: Optional[datetime]
+    items: list[OrderItemOut]
+
+
+class AdminOrderOut(OrderOut):
+    id: int
+    customer_name: str
+    email: str
+    phone: str
+    address: str
+    note: Optional[str]
+
+
+class OrderStatusIn(BaseModel):
+    status: Literal[ORDER_STATUSES]
+
+
+class PayIn(BaseModel):
+    email: EmailStr
+
+
+class PayOut(BaseModel):
+    payment_reference: str
+    authorization_url: str
+
+
+class PaymentStatusOut(BaseModel):
+    order_reference: str
+    order_status: str
+    payment_status: str
+
+
+class LoginIn(BaseModel):
+    username: Text(1, 60)
+    password: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+
+
+class PasswordIn(BaseModel):
+    current_password: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+    new_password: Annotated[str, StringConstraints(min_length=10, max_length=200)]
+
+
+class TokenOut(BaseModel):
+    token: str
+    username: str

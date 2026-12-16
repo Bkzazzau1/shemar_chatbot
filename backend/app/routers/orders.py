@@ -1,0 +1,134 @@
+"""Orders and Paystack payments."""
+import json
+import logging
+import secrets
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from .. import paystack, schemas
+from ..db import get_db
+from ..models import Order, OrderItem, Payment, Product
+from ..security import limit
+
+router = APIRouter()
+log = logging.getLogger("shemar")
+ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # No 0/O or 1/I, so a reference reads clearly.
+
+
+def customer_order(db: Session, reference: str, email: str) -> Order:
+    order = db.scalar(select(Order).where(Order.reference == reference.upper()))
+    # A wrong email gets the same reply as a wrong reference.
+    if not order or order.email.lower() != email.strip().lower():
+        raise HTTPException(404, "No order matches that reference and email.")
+    return order
+
+
+@router.post("/orders", response_model=schemas.OrderOut, status_code=201,
+             dependencies=[Depends(limit("order", 10, 3600))])
+def create_order(body: schemas.OrderIn, db: Session = Depends(get_db)):
+    quantities: dict[int, int] = {}
+    for item in body.items:
+        quantities[item.product_id] = quantities.get(item.product_id, 0) + item.quantity
+    products = {p.id: p for p in db.scalars(select(Product).where(Product.id.in_(quantities)))}
+    items = []
+    for product_id, quantity in quantities.items():
+        product = products.get(product_id)
+        if not product or not product.active:
+            raise HTTPException(422, "One of the items is no longer sold.")
+        if not product.in_stock:
+            raise HTTPException(422, f"{product.name} is out of stock.")
+        if quantity > 20:
+            raise HTTPException(422, f"At most 20 of {product.name} per order.")
+        # Prices always come from the database, never from the browser.
+        items.append(OrderItem(product_id=product.id, name=product.name,
+                               unit_price_kobo=product.price_kobo, quantity=quantity))
+    order = Order(
+        reference="SHM-" + "".join(secrets.choice(ALPHABET) for _ in range(8)),
+        customer_name=body.customer_name, email=str(body.email), phone=body.phone,
+        address=body.address, note=body.note, items=items,
+        total_kobo=sum(item.unit_price_kobo * item.quantity for item in items),
+    )
+    db.add(order)
+    db.commit()
+    return order
+
+
+@router.get("/orders/{reference}", response_model=schemas.OrderOut,
+            dependencies=[Depends(limit("order-lookup", 20, 600))])
+def get_order(reference: str, email: str, db: Session = Depends(get_db)):
+    return customer_order(db, reference, email)
+
+
+@router.post("/orders/{reference}/pay", response_model=schemas.PayOut,
+             dependencies=[Depends(limit("pay", 10, 600))])
+def pay_order(reference: str, body: schemas.PayIn, db: Session = Depends(get_db)):
+    if not paystack.enabled():
+        raise HTTPException(503, "Online payment is not available yet.")
+    order = customer_order(db, reference, str(body.email))
+    if order.status != "pending_payment":
+        raise HTTPException(409, "This order is not awaiting payment.")
+    # Paystack accepts each reference once, so every attempt gets its own.
+    payment = Payment(order=order, amount_kobo=order.total_kobo,
+                      reference=f"{order.reference}-{len(order.payments) + 1}")
+    db.add(payment)
+    db.commit()
+    try:
+        url = paystack.initialize(order.email, payment.amount_kobo, payment.reference, order.reference)
+    except Exception as error:
+        log.warning("Paystack initialize failed for %s: %s", payment.reference, error)
+        payment.status = "failed"
+        db.commit()
+        raise HTTPException(502, "The payment provider could not start the payment. Please try again.")
+    return schemas.PayOut(payment_reference=payment.reference, authorization_url=url)
+
+
+def record_charge(db: Session, data: dict) -> Payment | None:
+    """Applies what Paystack says about one transaction. Safe to call more than once."""
+    payment = db.scalar(select(Payment).where(Payment.reference == data.get("reference")))
+    if not payment or payment.status == "success":
+        return payment
+    if data.get("status") == "success":
+        if data.get("amount") != payment.amount_kobo or data.get("currency") != "NGN":
+            log.error("Paystack amount mismatch for %s: %s %s", payment.reference,
+                      data.get("amount"), data.get("currency"))
+            return payment
+        payment.status = "success"
+        payment.channel = data.get("channel")
+        payment.paid_at = datetime.now(timezone.utc)
+        if payment.order.status == "pending_payment":
+            payment.order.status = "paid"
+            payment.order.paid_at = payment.paid_at
+    elif data.get("status") in ("failed", "abandoned", "reversed"):
+        payment.status = "failed"
+    db.commit()
+    return payment
+
+
+@router.post("/payments/paystack/webhook")
+async def paystack_webhook(request: Request, db: Session = Depends(get_db)):
+    body = await request.body()
+    if not paystack.enabled() or not paystack.valid_signature(body, request.headers.get("x-paystack-signature", "")):
+        raise HTTPException(401, "Invalid signature.")
+    event = json.loads(body)
+    if event.get("event") == "charge.success":
+        record_charge(db, event.get("data") or {})
+    return {"ok": True}
+
+
+@router.get("/payments/verify/{payment_reference}", response_model=schemas.PaymentStatusOut,
+            dependencies=[Depends(limit("verify", 20, 600))])
+def verify_payment(payment_reference: str, db: Session = Depends(get_db)):
+    """Called by the site when Paystack sends the customer back, in case the webhook is slow."""
+    payment = db.scalar(select(Payment).where(Payment.reference == payment_reference))
+    if not payment:
+        raise HTTPException(404, "Payment not found.")
+    if payment.status != "success" and paystack.enabled():
+        try:
+            record_charge(db, paystack.verify(payment.reference))
+        except Exception as error:
+            log.warning("Paystack verify failed for %s: %s", payment.reference, error)
+    return schemas.PaymentStatusOut(order_reference=payment.order.reference,
+                                    order_status=payment.order.status, payment_status=payment.status)

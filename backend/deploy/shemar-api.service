@@ -1,0 +1,30 @@
+# Shemar Collection API: api.shemar.store -> nginx -> 127.0.0.1:8040.
+# Installed as /etc/systemd/system/shemar-api.service.
+[Unit]
+Description=Shemar Collection API (api.shemar.store)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=shemar
+Group=shemar
+WorkingDirectory=/opt/shemar/backend
+EnvironmentFile=/opt/shemar/backend/.env
+# One worker: the request limits (chat, login, orders) are counted inside this process.
+ExecStart=/opt/shemar/backend/.venv/bin/uvicorn app.main:app \
+    --host 127.0.0.1 --port 8040 --workers 1 --proxy-headers --forwarded-allow-ips 127.0.0.1 --no-server-header
+Restart=always
+RestartSec=5
+
+MemoryHigh=300M
+MemoryMax=500M
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+# The other sites on this VPS
+InaccessiblePaths=-/srv -/etc/tgcg -/var/www -/var/lib/geointel -/opt/geointel -/opt/kwaikwayo -/opt/kwaikwayo-fulfulde -/opt/peragroupapps -/opt/rooms -/opt/skulgen -/opt/tgcg -/opt/zantuka
+
+[Install]
+WantedBy=multi-user.target
