@@ -1,11 +1,12 @@
 from datetime import datetime
 from typing import Annotated, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator, model_validator
 
 Text = lambda low, high: Annotated[str, StringConstraints(strip_whitespace=True, min_length=low, max_length=high)]
 SessionId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9-]{8,64}$")]
 MAX_SPIN_PHOTOS = 72
+MAX_GALLERY_PHOTOS = 8
 # A size or colour name. No commas or bars: the admin page lists them separated by commas.
 Option = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[^,|\n]{1,40}$")]
 Options = Annotated[list[Option], Field(max_length=20)]
@@ -46,8 +47,18 @@ class ProductIn(BaseModel):
         if len({option.lower() for option in value}) != len(value):
             raise ValueError("Each option can be listed only once.")
         return value
+
+    gallery: Annotated[list[Text(1, 500)], Field(max_length=MAX_GALLERY_PHOTOS)] = []
+    # Quantity left per "size|colour". Leave a choice out to sell it without counting.
+    stock: dict[str, Annotated[int, Field(ge=0, le=100_000)]] = {}
     in_stock: bool = True
     active: bool = True
+
+    @model_validator(mode="after")
+    def stock_only_for_what_is_offered(self):
+        offered = {f"{size}|{color}" for size in (self.sizes or [""]) for color in (self.colors or [""])}
+        self.stock = {key: left for key, left in self.stock.items() if key in offered}
+        return self
 
 
 class ProductOut(Out):
@@ -61,9 +72,16 @@ class ProductOut(Out):
     spin_images: list[str]
     sizes: list[str]
     colors: list[str]
+    gallery: list[str]
+    stock: dict[str, int]
     in_stock: bool
 
-    @field_validator("spin_images", "sizes", "colors", mode="before")
+    @field_validator("stock", mode="before")
+    @classmethod
+    def not_counted_yet(cls, value):
+        return value or {}
+
+    @field_validator("spin_images", "sizes", "colors", "gallery", mode="before")
     @classmethod
     def empty_when_not_set(cls, value):
         return value or []

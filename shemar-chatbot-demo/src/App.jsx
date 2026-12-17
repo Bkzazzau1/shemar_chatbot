@@ -29,7 +29,7 @@ import Admin from "./Admin.jsx";
 import Checkout from "./Checkout.jsx";
 import Track from "./Track.jsx";
 import { Home, ProductView } from "./Storefront.jsx";
-import { api, cartKey, chatSessionId, formatNaira, optionsLabel } from "./api.js";
+import { api, cartKey, chatSessionId, formatNaira, optionsLabel, soldOut, stockLeft } from "./api.js";
 import { answerCustomer } from "./chatEngine.js";
 import { knowledgeBase } from "./knowledgeBase.js";
 
@@ -610,6 +610,8 @@ function Shop() {
     image: productImages[row.image] || (/^(https:\/\/|\/)/.test(row.image || "") ? row.image : null),
     image_back: /^(https:\/\/|\/)/.test(row.image_back || "") ? row.image_back : null,
     sizes: row.sizes || [],
+    stock: row.stock || {},
+    gallery: (row.gallery || []).filter((src) => /^(https:\/\/|\/)/.test(src)),
     colors: row.colors || [],
     spin_images: (row.spin_images || []).filter((src) => /^(https:\/\/|\/)/.test(src)),
   })))).catch(() => {});
@@ -631,11 +633,15 @@ function Shop() {
     else window.scrollTo(0, 0);
   }, [page]);
   const addToCart = (product, quantity = 1, size = null, color = null) => {
-    if (product.in_stock === false) return;
+    if (soldOut(product)) return;
     const key = cartKey(product.id, size, color);
-    setQuantity(key, (cart[key] || 0) + quantity);
+    const left = stockLeft(product, size, color);
+    const wanted = (cart[key] || 0) + quantity;
+    setQuantity(key, left === null ? wanted : Math.min(wanted, left));
     const picked = optionsLabel(size, color);
-    setCartNotice(`${product.name}${picked ? ` (${picked})` : ""} added to cart`);
+    setCartNotice(left !== null && wanted > left
+      ? `Only ${left} left — ${left === 1 ? "it is" : `all ${left} are`} in your cart`
+      : `${product.name}${picked ? ` (${picked})` : ""} added to cart`);
     window.setTimeout(() => setCartNotice(""), 2200);
   };
 

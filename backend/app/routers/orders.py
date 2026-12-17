@@ -36,11 +36,22 @@ def chosen_option(product_name: str, kind: str, offered: list | None, chosen: st
     raise HTTPException(422, f"Choose a {kind} for {product_name}.")
 
 
+def move_stock(db: Session, order: Order, back: bool) -> None:
+    """Returns an order's pieces to stock (it was cancelled) or takes them out again."""
+    for item in order.items:
+        product = db.get(Product, item.product_id)
+        key = Product.stock_key(item.size, item.color)
+        if product and key in (product.stock or {}):
+            change = item.quantity if back else -item.quantity
+            product.stock = {**product.stock, key: max(0, product.stock[key] + change)}
+
+
 @router.post("/orders", response_model=schemas.OrderOut, status_code=201,
              dependencies=[Depends(limit("order", 10, 3600))])
 def create_order(body: schemas.OrderIn, background: BackgroundTasks, db: Session = Depends(get_db)):
+    # Locked until the order is saved, so two customers cannot both buy the last one.
     products = {p.id: p for p in db.scalars(
-        select(Product).where(Product.id.in_({item.product_id for item in body.items})))}
+        select(Product).where(Product.id.in_({item.product_id for item in body.items})).with_for_update())}
     # One line per product, size and colour; the same choice sent twice is added up.
     quantities: dict[tuple, int] = {}
     for item in body.items:
@@ -57,6 +68,15 @@ def create_order(body: schemas.OrderIn, background: BackgroundTasks, db: Session
         product = products[product_id]
         if sum(q for line, q in quantities.items() if line[0] == product_id) > 20:
             raise HTTPException(422, f"At most 20 of {product.name} per order.")
+        key = Product.stock_key(size, color)
+        left = (product.stock or {}).get(key)
+        if left is not None:
+            which = product.name + (f" ({', '.join(filter(None, [size and f'size {size}', color]))})" if size or color else "")
+            if left == 0:
+                raise HTTPException(422, f"{which} is sold out.")
+            if quantity > left:
+                raise HTTPException(422, f"Only {left} of {which} left.")
+            product.stock = {**product.stock, key: left - quantity}  # A new dict, so the change is saved.
         # Prices always come from the database, never from the browser.
         items.append(OrderItem(product_id=product.id, name=product.name, size=size, color=color,
                                unit_price_kobo=product.price_kobo, quantity=quantity))

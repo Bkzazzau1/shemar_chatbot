@@ -263,3 +263,36 @@ a, button, input, textarea, select { -webkit-tap-highlight-color: transparent; }
   border: 1px solid #d4af37;
 }
 @keyframes shemar-swing { 0%, 100% { transform: rotate(7deg); } 50% { transform: rotate(2deg); } }
+
+/* Every photo of a piece laid side by side under it on the product page. */
+.shemar-sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
+}
+.shemar-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 10px 12px;
+  border: 1px solid rgba(255,255,255,.1);
+  background: #0b0a08;
+  cursor: zoom-in;
+  transition: border-color .2s;
+}
+.shemar-side:hover, .shemar-side:focus-visible { border-color: rgba(212,175,55,.6); }
+.shemar-side img { width: 100%; height: clamp(200px, 26vw, 380px); object-fit: contain; }
+.shemar-side span { font-size: 11px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: #a3a3a3; }
+.shemar-zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 16px;
+  background: rgba(0,0,0,.92);
+  cursor: zoom-out;
+}
+.shemar-zoom img { max-width: 100%; max-height: 100%; object-fit: contain; cursor: default; }

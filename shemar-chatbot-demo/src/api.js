@@ -53,6 +53,18 @@ export const cartLine = (key) => {
   const [id, size = "", color = ""] = String(key).split("|");
   return { id, size: size || null, color: color || null };
 };
+// How many are left of a piece in this size and colour, or null when the shop does not count it.
+export const stockLeft = (product, size, color) => {
+  const left = product.stock?.[`${size || ""}|${color || ""}`];
+  return Number.isInteger(left) ? left : null;
+};
+// Nothing of the piece can be bought: it is switched off, or every size and colour is at zero.
+export const soldOut = (product) => {
+  if (product.in_stock === false) return true;
+  const sizes = product.sizes?.length ? product.sizes : [null];
+  const colors = product.colors?.length ? product.colors : [null];
+  return sizes.every((size) => colors.every((color) => stockLeft(product, size, color) === 0));
+};
 // "Size M · Black", or "" when nothing was picked.
 export const optionsLabel = (size, color) => [size && `Size ${size}`, color].filter(Boolean).join(" · ");
 

@@ -18,9 +18,13 @@ const MIN_SPIN_PHOTOS = 4;
 const MAX_SPIN_PHOTOS = 72;
 // "S, M , L" -> ["S", "M", "L"], without blanks or repeats.
 const listOf = (text) => text.split(",").map((x) => x.trim()).filter((x, index, all) => x && all.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === index);
+const MAX_GALLERY_PHOTOS = 8;
+// Every size and colour a piece is sold in, as [stock key, label]. One row for a piece with neither.
+const variantsOf = (sizes, colors) => (sizes.length ? sizes : [""]).flatMap((size) => (colors.length ? colors : [""]).map((color) =>
+  [`${size}|${color}`, [size, color].filter(Boolean).join(" · ") || "This piece"]));
 const emptyFaq = { intent: "", keywords: "", answer: "" };
 const emptyZone = { name: "", fee: "" };
-const emptyProduct = { name: "", category: "", price: "", image: "", image_back: "", spin_images: [], sizes: "", colors: "", in_stock: true, active: true };
+const emptyProduct = { name: "", category: "", price: "", image: "", image_back: "", spin_images: [], sizes: "", colors: "", stock: {}, gallery: [], in_stock: true, active: true };
 
 function Login({ onToken }) {
   const [form, setForm] = useState({ username: "", password: "" });
@@ -163,12 +167,18 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
     if (!productForm.name.trim() || !productForm.category.trim() || !(naira > 0)) {
       setError("Enter a name, a category and a price in naira."); return;
     }
+    if (Object.values(productForm.stock).some((left) => String(left).trim() !== "" && !/^\d{1,6}$/.test(String(left).trim()))) {
+      setError("Stock quantities must be whole numbers, 0 or more. Leave a box empty if you do not count that one."); return;
+    }
     const body = {
       name: productForm.name.trim(), category: productForm.category.trim(),
       price_kobo: Math.round(naira * 100), image: productForm.image.trim() || null,
       image_back: productForm.image_back.trim() || null,
       spin_images: productForm.spin_images,
       sizes: listOf(productForm.sizes), colors: listOf(productForm.colors),
+      gallery: productForm.gallery,
+      // Boxes left empty are not counted; the server drops counts for choices no longer offered.
+      stock: Object.fromEntries(Object.entries(productForm.stock).filter(([, left]) => String(left).trim() !== "").map(([key, left]) => [key, Number(left)])),
       in_stock: productForm.in_stock, active: productForm.active,
       rating: shown?.find((p) => p.id === editing)?.rating ?? null,
     };
@@ -234,6 +244,31 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
     }
   };
 
+  // More photos of the piece (side views, details), added to the ones already there.
+  const uploadGalleryPhotos = async (event) => {
+    const files = [...event.target.files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    event.target.value = "";
+    if (!files.length) return;
+    const room = MAX_GALLERY_PHOTOS - productForm.gallery.length;
+    if (files.length > room) {
+      setError(`A piece can have ${MAX_GALLERY_PHOTOS} extra photos. ${room > 0 ? `You can add ${room} more.` : "Remove one first."}`); return;
+    }
+    setUploading(true);
+    setError("");
+    try {
+      for (const file of files) {
+        const { blob, cutout } = await preparePhoto(file);
+        const saved = await run(() => api.uploadPhoto(token, blob));
+        if (!saved) return;
+        setProductForm((x) => ({ ...x, gallery: [...x.gallery, saved.url + (cutout ? "#cutout" : "")] }));
+      }
+    } catch {
+      setError("One of those files could not be read as a photo. Choose PNG, JPEG or WebP images.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const tiles = summary ? [
     ["Conversations", summary.conversations], ["FAQs", summary.faqs], ["Feedback", summary.feedback],
     ["Pending support requests", summary.pending_escalations], ["Products on sale", summary.products],
@@ -295,6 +330,17 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
             onChange={(e) => setProductForm((x) => ({ ...x, colors: e.target.value }))} className={input} />
           <p className="text-xs text-neutral-500 md:col-span-2">Customers must pick one of each before adding the piece to their cart. Leave a box empty if the piece has no sizes or comes in one colour.</p>
         </div>
+        <fieldset className="rounded-xl border border-white/10 p-3 md:col-span-5">
+          <legend className="px-1 text-xs font-semibold text-neutral-300">Stock quantity</legend>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {variantsOf(listOf(productForm.sizes), listOf(productForm.colors)).map(([key, label]) => <label key={key} className="flex items-center justify-between gap-2 text-xs text-neutral-300">
+              <span className="truncate">{label}</span>
+              <input aria-label={`Stock of ${label}`} inputMode="numeric" placeholder="not counted" value={productForm.stock[key] ?? ""}
+                onChange={(e) => setProductForm((x) => ({ ...x, stock: { ...x.stock, [key]: e.target.value } }))} className={`${input} w-28 shrink-0`} />
+            </label>)}
+          </div>
+          <p className="mt-2 text-xs text-neutral-500">How many you have of each. It goes down by itself with every order and comes back if you cancel the order. 0 shows as sold out. Leave a box empty to sell without counting.</p>
+        </fieldset>
         {[["image", "front"], ["image_back", "back"]].map(([field, side]) => <div key={field} className="flex flex-wrap items-center gap-3 md:col-span-5">
           <label className={`${plainButton} cursor-pointer ${uploading ? "opacity-60" : ""}`}>
             {uploading ? "Uploading…" : `${productForm[field] ? "Replace" : "Upload"} ${side} photo`}
@@ -316,6 +362,18 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
             <button type="button" className="text-xs text-red-300 underline" onClick={() => setProductForm((x) => ({ ...x, spin_images: [] }))}>Remove 360° photos</button>
           </>}
           <span className="text-xs text-neutral-500">Choose {MIN_SPIN_PHOTOS} to {MAX_SPIN_PHOTOS} photos taken in a circle round the piece, named in order (1, 2, 3…), starting from the front. Press Save afterwards.</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 md:col-span-5">
+          <label className={`${plainButton} cursor-pointer ${uploading ? "opacity-60" : ""}`}>
+            {uploading ? "Uploading…" : "Add side-by-side photos"}
+            <input type="file" multiple data-gallery accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={uploading} onChange={uploadGalleryPhotos} />
+          </label>
+          {productForm.gallery.map((src, index) => <span key={src} className="relative">
+            <img src={src} alt={`Extra photo ${index + 1}`} className="h-16 w-16 rounded-lg border border-white/15 bg-black object-contain" />
+            <button type="button" aria-label={`Remove extra photo ${index + 1}`} className="absolute -right-2 -top-2 rounded-full border border-white/20 bg-black px-1.5 text-xs text-red-300"
+              onClick={() => setProductForm((x) => ({ ...x, gallery: x.gallery.filter((_, i) => i !== index) }))}>×</button>
+          </span>)}
+          <span className="text-xs text-neutral-500">Side views and close-ups (up to {MAX_GALLERY_PHOTOS}). They are shown next to the front and back photos on the piece's page.</span>
         </div>
         <p className="text-xs text-neutral-500 md:col-span-5">PNG, JPEG or WebP. Photos with a transparent background look best. Press Save after uploading.</p>
         <label className="flex items-center gap-2 text-xs text-neutral-300"><input type="checkbox" checked={productForm.in_stock}
@@ -364,9 +422,12 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
             {(row.sizes?.length > 0 || row.colors?.length > 0) && <p className="mt-1 text-xs text-neutral-400">
               {[row.sizes?.length > 0 && `Sizes: ${row.sizes.join(", ")}`, row.colors?.length > 0 && `Colours: ${row.colors.join(", ")}`].filter(Boolean).join(" · ")}
             </p>}
+            {Object.keys(row.stock || {}).length > 0 && <p className="mt-1 text-xs text-neutral-400">
+              Stock: {variantsOf(row.sizes || [], row.colors || []).filter(([key]) => key in row.stock).map(([key, label]) => `${label === "This piece" ? "" : `${label} `}${row.stock[key]}`).join(", ")}
+            </p>}
             <button className="mt-3 text-[#D4AF37] underline" onClick={() => {
               setEditing(row.id); setError("");
-              setProductForm({ name: row.name, category: row.category, price: String(row.price_kobo / 100), image: row.image || "", image_back: row.image_back || "", spin_images: row.spin_images || [], sizes: (row.sizes || []).join(", "), colors: (row.colors || []).join(", "), in_stock: row.in_stock, active: row.active });
+              setProductForm({ name: row.name, category: row.category, price: String(row.price_kobo / 100), image: row.image || "", image_back: row.image_back || "", spin_images: row.spin_images || [], sizes: (row.sizes || []).join(", "), colors: (row.colors || []).join(", "), gallery: row.gallery || [], stock: Object.fromEntries(Object.entries(row.stock || {}).map(([key, left]) => [key, String(left)])), in_stock: row.in_stock, active: row.active });
             }}>Edit</button>
           </>}
           {view === "Delivery" && <>

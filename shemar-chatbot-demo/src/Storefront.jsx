@@ -1,8 +1,9 @@
 // The shop's home page and product view: pieces hang on a gold rail, and selecting one
 // brings it forward with its details.
 import { motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Minus, Plus, Search, Star } from "lucide-react";
+import { ArrowLeft, ArrowRight, Minus, Plus, Search, Star, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { soldOut as isSoldOut, stockLeft } from "./api.js";
 
 // Line drawings used until a product has its own photo, one per kind of piece.
 const DRAWINGS = {
@@ -162,7 +163,7 @@ function Hung({ product, hook = true }) {
     <span className="shemar-piece"><Piece product={product} /></span>
     <span className="mt-4 block text-xs font-semibold uppercase tracking-[0.14em] text-[#EDE6D6] sm:text-sm">{product.name}</span>
     <span className="mt-1.5 block text-sm text-[#D4AF37] sm:text-base">
-      {product.price}{product.in_stock === false && <span className="text-neutral-500"> · Out of stock</span>}
+      {product.price}{isSoldOut(product) && <span className="text-neutral-500"> · Out of stock</span>}
     </span>
   </a>;
 }
@@ -254,6 +255,7 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot }) 
   const [size, setSize] = useState(null);
   const [color, setColor] = useState(null);
   const [reminder, setReminder] = useState("");
+  const [zoomed, setZoomed] = useState(null);  // Which side-by-side photo is shown large.
   const previous = products[(index - 1 + products.length) % products.length];
   const next = products[(index + 1) % products.length];
 
@@ -261,7 +263,7 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot }) 
   const colors = product?.colors || [];
   // A piece that comes in one size or one colour has it chosen already.
   useEffect(() => {
-    setQuantity(1); setReminder("");
+    setQuantity(1); setReminder(""); setZoomed(null);
     setSize(sizes.length === 1 ? sizes[0] : null);
     setColor(colors.length === 1 ? colors[0] : null);
     window.scrollTo(0, 0);
@@ -272,26 +274,41 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot }) 
     setReminder("");
     onAddToCart(product, quantity, size, color);
   };
+  // How many of the chosen size and colour are left; null until both are chosen, or when not counted.
+  const chosenAll = (!sizes.length || size) && (!colors.length || color);
+  const left = product && chosenAll ? stockLeft(product, size, color) : null;
+  const most = Math.min(20, left ?? 20);
+  useEffect(() => { setQuantity((q) => Math.max(1, Math.min(q, most))); }, [most]);
+  // A size is gone when no colour of it is left (or not the colour already chosen); same for colours.
+  const gone = (label, option) => (label === "Size"
+    ? (color ? [color] : colors.length ? colors : [null]).every((c) => stockLeft(product, option, c) === 0)
+    : (size ? [size] : sizes.length ? sizes : [null]).every((s) => stockLeft(product, s, option) === 0));
   const chooser = (label, options, chosen, choose) => options.length > 0 && <div className="mt-6">
     <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">{label}{chosen && <span className="text-neutral-200"> · {chosen}</span>}</p>
     <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={label}>
-      {options.map((option) => <button key={option} type="button" aria-pressed={chosen === option} onClick={() => { choose(option); setReminder(""); }}
-        className={`min-w-[44px] border px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.12em] transition ${chosen === option ? "border-[#D4AF37] bg-[#D4AF37] text-black" : "border-white/25 text-neutral-200 hover:border-[#D4AF37] hover:text-[#D4AF37]"}`}>
-        {option}
-      </button>)}
+      {options.map((option) => {
+        const none = gone(label, option);
+        return <button key={option} type="button" aria-pressed={chosen === option} disabled={none && chosen !== option}
+          aria-label={none ? `${option}, sold out` : undefined} title={none ? "Sold out" : undefined}
+          onClick={() => { choose(option); setReminder(""); }}
+          className={`min-w-[44px] border px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.12em] transition ${chosen === option ? "border-[#D4AF37] bg-[#D4AF37] text-black" : none ? "border-white/10 text-neutral-600 line-through" : "border-white/25 text-neutral-200 hover:border-[#D4AF37] hover:text-[#D4AF37]"}`}>
+          {option}
+        </button>;
+      })}
     </div>
   </div>;
   useEffect(() => {
     if (!product) return undefined;
     const onKey = (event) => {
       if (event.target.closest?.("input, textarea")) return;
+      if (zoomed !== null) { if (event.key === "Escape") setZoomed(null); return; }
       if (event.key === "ArrowLeft") window.location.hash = `#product-${previous.id}`;
       if (event.key === "ArrowRight") window.location.hash = `#product-${next.id}`;
       if (event.key === "Escape") window.location.hash = "#products";
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [product, previous, next]);
+  }, [product, previous, next, zoomed]);
 
   if (!product) {
     return <section className="flex min-h-[70vh] flex-col items-center justify-center px-5 text-center">
@@ -299,7 +316,9 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot }) 
       <a href="#products" className="mt-5 border-b border-[#D4AF37] pb-1 text-xs font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">Back to the collection</a>
     </section>;
   }
-  const soldOut = product.in_stock === false;
+  const soldOut = isSoldOut(product) || left === 0;
+  // Every photo of the piece, to lay side by side under it.
+  const photos = [[product.image, "Front"], [product.image_back, "Back"], ...(product.gallery || []).map((src, n) => [src, `View ${n + 1}`])].filter(([src]) => src);
   const others = products.filter((p) => p.id !== product.id);
   const suggestions = [...others.filter((p) => p.category === product.category), ...others.filter((p) => p.category !== product.category)].slice(0, 4);
 
@@ -339,18 +358,37 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot }) 
             <span className="text-xs uppercase tracking-[0.2em] text-neutral-500">Quantity</span>
             <button type="button" aria-label="One less" disabled={quantity <= 1} onClick={() => setQuantity((q) => q - 1)} className="rounded-full border border-white/20 p-2 disabled:opacity-40"><Minus size={13} /></button>
             <span className="w-6 text-center text-sm" aria-live="polite">{quantity}</span>
-            <button type="button" aria-label="One more" disabled={quantity >= 20} onClick={() => setQuantity((q) => q + 1)} className="rounded-full border border-white/20 p-2 disabled:opacity-40"><Plus size={13} /></button>
+            <button type="button" aria-label="One more" disabled={quantity >= most} onClick={() => setQuantity((q) => q + 1)} className="rounded-full border border-white/20 p-2 disabled:opacity-40"><Plus size={13} /></button>
+            {left !== null && left > 0 && left <= 5 && <span className="text-xs text-[#F0D681]">Only {left} left</span>}
           </div>
           {reminder && <p role="alert" className="mt-4 text-xs text-red-300">{reminder}</p>}
           <button type="button" disabled={soldOut} onClick={add}
             className="mt-6 w-full bg-[#D4AF37] px-6 py-4 text-xs font-bold uppercase tracking-[0.22em] text-black transition hover:bg-[#F0D681] disabled:opacity-50">
-            {soldOut ? "Out of stock" : "Add to cart"}
+            {left === 0 && !isSoldOut(product) ? "Sold out in this choice" : soldOut ? "Out of stock" : "Add to cart"}
           </button>
           <a href="#checkout" className="mt-3 block w-full border border-white/25 px-6 py-4 text-center text-xs font-semibold uppercase tracking-[0.22em] text-neutral-200 transition hover:border-[#D4AF37] hover:text-[#D4AF37]">View cart</a>
           <button type="button" onClick={onTryChatbot} className="mt-5 text-xs text-neutral-400 underline underline-offset-4 hover:text-[#D4AF37]">Ask about this piece</button>
         </motion.div>
       </div>
     </section>
+
+    {photos.length > 1 && <section className="border-t border-white/10 px-5 py-14 sm:px-8" aria-label="Photos side by side">
+      <p className="mx-auto max-w-6xl text-[11px] font-semibold uppercase tracking-[0.35em] text-[#D4AF37]">Side by side</p>
+      <div className="shemar-sides mx-auto mt-8 max-w-6xl">
+        {photos.map(([src, label], index) => <button key={src + index} type="button" className="shemar-side" onClick={() => setZoomed(index)} aria-label={`${label} view, enlarge`}>
+          <img src={src} alt={`${product.name}, ${label.toLowerCase()} view`} loading="lazy" draggable={false} />
+          <span>{label}</span>
+        </button>)}
+      </div>
+    </section>}
+    {zoomed !== null && photos[zoomed] && <div className="shemar-zoom" role="dialog" aria-modal="true" aria-label={`${product.name}, ${photos[zoomed][1]} view`} onClick={() => setZoomed(null)}>
+      <img src={photos[zoomed][0]} alt="" onClick={(event) => event.stopPropagation()} />
+      <button type="button" autoFocus aria-label="Close" className="shemar-rail-arrow" style={{ top: 16, right: 16 }} onClick={() => setZoomed(null)}><X size={16} /></button>
+      {photos.length > 1 && <>
+        <button type="button" aria-label="Previous photo" className="shemar-rail-arrow" style={{ top: "calc(50% - 20px)", left: 16 }} onClick={(event) => { event.stopPropagation(); setZoomed((zoomed - 1 + photos.length) % photos.length); }}><ArrowLeft size={16} /></button>
+        <button type="button" aria-label="Next photo" className="shemar-rail-arrow" style={{ top: "calc(50% - 20px)", right: 16 }} onClick={(event) => { event.stopPropagation(); setZoomed((zoomed + 1) % photos.length); }}><ArrowRight size={16} /></button>
+      </>}
+    </div>}
 
     {suggestions.length > 0 && <section className="border-t border-white/10 px-5 py-14 sm:px-8">
       <p className="mx-auto max-w-6xl text-[11px] font-semibold uppercase tracking-[0.35em] text-[#D4AF37]">You may also like</p>

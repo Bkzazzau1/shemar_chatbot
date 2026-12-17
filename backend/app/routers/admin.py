@@ -11,6 +11,7 @@ from .. import gemini, mailer, paystack, schemas
 from ..config import get_settings
 from ..db import get_db
 from ..models import AdminUser, Conversation, DeliveryZone, Escalation, Faq, Feedback, Order, Product
+from .orders import move_stock
 from ..security import hash_password, limiter, make_token, require_admin, verify_password
 
 router = APIRouter(prefix="/admin")
@@ -259,6 +260,9 @@ def set_order_status(order_id: int, body: schemas.OrderStatusIn, db: Session = D
     row = db.get(Order, order_id)
     if not row:
         raise HTTPException(404, "Order not found.")
+    # Cancelling puts the pieces back on sale; undoing a cancellation takes them out again.
+    if (row.status == "cancelled") != (body.status == "cancelled"):
+        move_stock(db, row, back=body.status == "cancelled")
     row.status = body.status
     # Marking an order paid by hand (a bank transfer, cash) records when, as an online payment does.
     if body.status == "paid" and not row.paid_at:

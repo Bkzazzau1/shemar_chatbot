@@ -30,7 +30,7 @@ def test_seeded_faqs_and_products_are_public(client):
     assert len(products) == 9
     assert products[0] == {"id": 1, "name": "Luxury Black Evening Dress", "category": "Fashion Dress",
                            "price_kobo": 5800000, "rating": 4.9, "image": "dress", "image_back": None,
-                           "spin_images": [], "sizes": [], "colors": [],
+                           "spin_images": [], "sizes": [], "colors": [], "gallery": [], "stock": {},
                            "in_stock": True}
 
 
@@ -200,6 +200,38 @@ def test_sizes_and_colours_are_chosen_per_order_line(client, admin):
     too_many = order(client, [{"product_id": 1, "quantity": 15, "size": "S", "color": "Black"},
                               {"product_id": 1, "quantity": 6, "size": "L", "color": "Black"}])
     assert too_many.status_code == 422
+
+
+def test_stock_is_counted_per_size_and_colour(client, admin):
+    row = client.get("/admin/products", headers=admin).json()[0]
+    counted = {**row, "sizes": ["M", "L"], "colors": ["Black", "Wine"],
+               "stock": {"M|Black": 3, "L|Black": 0, "XL|Black": 9}, "gallery": ["https://api.example.com/media/side.webp"]}
+    saved = client.put("/admin/products/1", json=counted, headers=admin).json()
+    assert saved["stock"] == {"M|Black": 3, "L|Black": 0}  # XL is not a size of this piece.
+    assert client.get("/products").json()[0]["gallery"] == counted["gallery"]
+    assert client.put("/admin/products/1", json={**counted, "stock": {"M|Black": -1}}, headers=admin).status_code == 422
+
+    pick = lambda size, color, quantity: order(client, [{"product_id": 1, "quantity": quantity, "size": size, "color": color}])
+    assert pick("L", "Black", 1).json()["detail"] == "Luxury Black Evening Dress (size L, Black) is sold out."
+    assert pick("M", "Black", 4).json()["detail"] == "Only 3 of Luxury Black Evening Dress (size M, Black) left."
+    placed = pick("M", "Black", 2)
+    assert placed.status_code == 201
+    assert client.get("/products").json()[0]["stock"] == {"M|Black": 1, "L|Black": 0}
+    assert pick("M", "Black", 2).status_code == 422
+    assert pick("M", "Wine", 5).status_code == 201  # Not counted, so not limited.
+
+    order_id = next(o["id"] for o in client.get("/admin/orders", headers=admin).json() if o["reference"] == placed.json()["reference"])
+    client.patch(f"/admin/orders/{order_id}", json={"status": "cancelled"}, headers=admin)
+    assert client.get("/products").json()[0]["stock"]["M|Black"] == 3
+    client.patch(f"/admin/orders/{order_id}", json={"status": "processing"}, headers=admin)
+    assert client.get("/products").json()[0]["stock"]["M|Black"] == 1
+
+    # A piece without sizes or colours has one count.
+    bag = client.get("/admin/products", headers=admin).json()[2]
+    client.put("/admin/products/3", json={**bag, "stock": {"|": 1}}, headers=admin)
+    assert order(client, [{"product_id": 3, "quantity": 2}]).json()["detail"] == "Only 1 of Elegant Ladies Handbag left."
+    assert order(client, [{"product_id": 3, "quantity": 1}]).status_code == 201
+    assert order(client, [{"product_id": 3, "quantity": 1}]).json()["detail"] == "Elegant Ladies Handbag is sold out."
 
 
 # Orders

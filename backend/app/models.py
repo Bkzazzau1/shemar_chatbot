@@ -45,7 +45,16 @@ class Product(Base):
     # What the customer picks from on the product page, e.g. ["S", "M", "L"]. Empty: nothing to pick.
     sizes: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
     colors: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    # How many are left of each size and colour: {"M|Black": 3, "L|Black": 0}. The key is
+    # "size|colour" ("|" for a piece with neither). A choice that is not listed is not counted.
+    stock: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    # More photos (side views, details), shown side by side with the front and back.
+    gallery: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
     in_stock: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    @staticmethod
+    def stock_key(size: Optional[str], color: Optional[str]) -> str:
+        return f"{size or ''}|{color or ''}"
     # Removed products are hidden, not deleted, so old orders still point at them.
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     position: Mapped[int] = mapped_column(Integer, default=0)
