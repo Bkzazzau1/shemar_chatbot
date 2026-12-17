@@ -1,9 +1,9 @@
 // The shop's home page and product view: pieces hang on a gold rail, and selecting one
 // brings it forward with its details.
 import { motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Heart, Minus, Plus, Search, Star, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Heart, Minus, Plus, Search, SlidersHorizontal, Star, X } from "lucide-react";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { soldOut as isSoldOut, stockLeft } from "./api.js";
+import { formatNaira, soldOut as isSoldOut, stockLeft } from "./api.js";
 import Reviews from "./Reviews.jsx";
 
 // Line drawings used until a product has its own photo, one per kind of piece.
@@ -210,31 +210,99 @@ export function Wishlist({ products }) {
   </section>;
 }
 
+// Price bands offered as one-tap filters, in naira. Only the bands that hold a piece are shown.
+const PRICE_BANDS = [[0, 20000], [20000, 50000], [50000, 100000], [100000, null]];
+const bandLabel = ([from, to]) => (!from ? `Under ${formatNaira(to * 100)}` : to === null ? `Over ${formatNaira(from * 100)}` : `${formatNaira(from * 100)} – ${formatNaira(to * 100)}`);
+const naira = (product) => (product.price_kobo || 0) / 100;
+// A typed price: digits only, or null when the box is empty.
+const typedPrice = (text) => { const digits = String(text).replace(/[^0-9]/g, ""); return digits ? Number(digits) : null; };
+
 export function Home({ products, onTryChatbot }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [sort, setSort] = useState("featured");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const scroller = useRef(null);
   const categories = useMemo(() => ["All", ...new Set(products.map((p) => p.category))], [products]);
-  const shown = products.filter((p) =>
-    (category === "All" || p.category === category) &&
-    `${p.name} ${p.category}`.toLowerCase().includes(query.trim().toLowerCase())
-  );
+  const bands = useMemo(() => PRICE_BANDS.filter(([from, to]) => products.some((p) => naira(p) >= from && (to === null || naira(p) < to))), [products]);
+  const low = typedPrice(minPrice);
+  const high = typedPrice(maxPrice);
+  // Every word typed has to appear somewhere in the piece's name, category, description, sizes or colours.
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = products.filter((p) => {
+    const text = [p.name, p.category, p.description, ...(p.sizes || []), ...(p.colors || [])].filter(Boolean).join(" ").toLowerCase();
+    return (category === "All" || p.category === category)
+      && words.every((word) => text.includes(word))
+      && (low === null || naira(p) >= low)
+      && (high === null || naira(p) <= high);
+  });
+  const shown = sort === "featured" ? matches : [...matches].sort((a, b) => (sort === "low" ? naira(a) - naira(b) : naira(b) - naira(a)));
+  const priceSet = low !== null || high !== null;
+  const active = (priceSet ? 1 : 0) + (sort !== "featured" ? 1 : 0);
+  const inBand = ([from, to]) => low === (from || null) && high === to;
+  const pickBand = (band) => {
+    if (inBand(band)) { setMinPrice(""); setMaxPrice(""); return; }
+    setMinPrice(band[0] ? String(band[0]) : ""); setMaxPrice(band[1] === null ? "" : String(band[1]));
+  };
+  const clearAll = () => { setQuery(""); setCategory("All"); setMinPrice(""); setMaxPrice(""); setSort("featured"); };
   const slide = (direction) => scroller.current?.scrollBy({ left: direction * scroller.current.clientWidth * 0.7, behavior: "smooth" });
+  // A new search or filter starts the rail from its first piece again.
+  useEffect(() => { scroller.current?.scrollTo({ left: 0 }); }, [query, category, minPrice, maxPrice, sort]);
 
   return <>
     <span id="home" />
     <section id="products" className="pb-12 pt-5 sm:pb-24 sm:pt-8">
-      <div className="mx-auto flex max-w-7xl items-end justify-between gap-4 px-5 sm:px-8">
+      <div className="mx-auto flex max-w-7xl flex-col gap-3 px-5 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:px-8">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-[#D4AF37]">The Collection</p>
-          <p className="mt-1.5 text-xs text-neutral-500 sm:mt-2">{shown.length} {shown.length === 1 ? "piece" : "pieces"}<span className="hidden sm:inline"> · Select a piece to view it</span><span className="sm:hidden"> · Swipe to browse</span></p>
+          <p className="mt-1.5 text-xs text-neutral-500 sm:mt-2" aria-live="polite">{shown.length} {shown.length === 1 ? "piece" : "pieces"}<span className="hidden sm:inline"> · Select a piece to view it</span><span className="sm:hidden"> · Swipe to browse</span></p>
         </div>
-        <label className="flex items-center gap-2 border-b border-white/20 pb-1.5 text-neutral-400 focus-within:border-[#D4AF37]">
-          <Search size={14} />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-label="Search products"
-            className="w-24 bg-transparent text-xs text-white outline-none placeholder:text-neutral-500 sm:w-36" />
-        </label>
+        <div className="flex items-center gap-3">
+          <label className="flex min-w-0 flex-1 items-center gap-2 border-b border-white/20 pb-1.5 text-neutral-400 focus-within:border-[#D4AF37] sm:w-64 sm:flex-none">
+            <Search size={15} className="shrink-0" />
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search the collection" aria-label="Search products" enterKeyHint="search"
+              className="shemar-search min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-neutral-500 sm:text-sm" />
+            {query && <button type="button" aria-label="Clear the search" onClick={() => setQuery("")} className="shrink-0 text-neutral-500 hover:text-[#D4AF37]"><X size={15} /></button>}
+          </label>
+          <button type="button" onClick={() => setFiltersOpen((open) => !open)} aria-expanded={filtersOpen} aria-controls="price-filter"
+            className={`flex shrink-0 items-center gap-2 border px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] transition ${filtersOpen || active ? "border-[#D4AF37] text-[#D4AF37]" : "border-white/20 text-neutral-300 hover:border-[#D4AF37] hover:text-[#D4AF37]"}`}>
+            <SlidersHorizontal size={14} /> Price{active > 0 && <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[#D4AF37] px-1 text-[10px] leading-none tracking-normal text-black">{active}</span>}
+          </button>
+        </div>
       </div>
+
+      {filtersOpen && <div id="price-filter" className="mx-auto mt-4 max-w-7xl px-5 sm:px-8">
+        <div className="border border-white/10 bg-white/[0.03] p-4 sm:p-5">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Price range">
+            {bands.map((band) => <button key={band.join("-")} type="button" onClick={() => pickBand(band)} aria-pressed={inBand(band)}
+              className={`border px-3 py-2 text-xs transition ${inBand(band) ? "border-[#D4AF37] bg-[#D4AF37] font-semibold text-black" : "border-white/20 text-neutral-200 hover:border-[#D4AF37] hover:text-[#D4AF37]"}`}>
+              {bandLabel(band)}
+            </button>)}
+          </div>
+          <div className="mt-4 flex flex-wrap items-end gap-x-4 gap-y-3">
+            {[["Lowest price (₦)", minPrice, setMinPrice, "From"], ["Highest price (₦)", maxPrice, setMaxPrice, "To"]].map(([label, value, change, hint]) => <label key={label} className="w-[calc(50%-0.5rem)] text-[11px] uppercase tracking-[0.16em] text-neutral-500 sm:w-36">
+              {label}
+              <input inputMode="numeric" value={value} onChange={(e) => change(e.target.value.replace(/[^0-9]/g, "").slice(0, 9))} placeholder={hint}
+                className="mt-1.5 block w-full border border-white/20 bg-transparent px-3 py-2 text-base tracking-normal text-white outline-none placeholder:text-neutral-600 focus:border-[#D4AF37] sm:text-sm" />
+            </label>)}
+            <label className="w-full text-[11px] uppercase tracking-[0.16em] text-neutral-500 sm:w-52">
+              Sort by
+              <select value={sort} onChange={(e) => setSort(e.target.value)}
+                className="mt-1.5 block w-full border border-white/20 bg-black px-3 py-2 text-base tracking-normal text-white outline-none focus:border-[#D4AF37] sm:text-sm">
+                <option value="featured">Featured</option>
+                <option value="low">Price: low to high</option>
+                <option value="high">Price: high to low</option>
+              </select>
+            </label>
+            {active > 0 && <button type="button" onClick={() => { setMinPrice(""); setMaxPrice(""); setSort("featured"); }}
+              className="border-b border-neutral-500 pb-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-300 hover:border-[#D4AF37] hover:text-[#D4AF37]">Clear price</button>}
+          </div>
+          {low !== null && high !== null && low > high && <p className="mt-3 text-xs text-[#F1D37E]">The lowest price is above the highest price, so nothing can match.</p>}
+        </div>
+      </div>}
+
       <div className="shemar-filters mx-auto mt-4 flex max-w-7xl gap-6 overflow-x-auto px-5 pb-2 sm:mt-6 sm:px-8">
         {categories.map((name) => <button key={name} type="button" onClick={() => setCategory(name)} aria-pressed={category === name}
           className={`shrink-0 border-b pb-1 text-[11px] font-semibold uppercase tracking-[0.18em] transition ${category === name ? "border-[#D4AF37] text-[#D4AF37]" : "border-transparent text-neutral-500 hover:text-neutral-200"}`}>
@@ -256,7 +324,10 @@ export function Home({ products, onTryChatbot }) {
           <button type="button" aria-label="Slide the rail left" onClick={() => slide(-1)} className="shemar-rail-arrow shemar-rail-slide left-3 sm:left-6"><ArrowLeft size={16} /></button>
           <button type="button" aria-label="Slide the rail right" onClick={() => slide(1)} className="shemar-rail-arrow shemar-rail-slide right-3 sm:right-6"><ArrowRight size={16} /></button>
         </>}
-        {!shown.length && <p className="mt-10 text-center text-sm text-neutral-500">No pieces match. Try another search or category.</p>}
+        {!shown.length && <div className="mt-10 px-5 text-center">
+          <p className="text-sm text-neutral-400">No pieces match{query.trim() ? ` “${query.trim()}”` : ""}{priceSet ? " in that price range" : ""}.</p>
+          <button type="button" onClick={clearAll} className="mt-4 border-b border-[#D4AF37] pb-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">Show all pieces</button>
+        </div>}
       </div>
     </section>
 

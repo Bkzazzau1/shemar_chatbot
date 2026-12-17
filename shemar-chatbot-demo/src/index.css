@@ -346,3 +346,7 @@ a, button, input, textarea, select { -webkit-tap-highlight-color: transparent; }
 }
 /* The phone's bottom bar: shop, wishlist, chat, cart and account under the thumb. */
 .shemar-tabbar { padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+/* The search box: no browser-drawn clear button (the shop has its own). */
+.shemar-search::-webkit-search-cancel-button { display: none; }
+.shemar-search { appearance: none; -webkit-appearance: none; }
