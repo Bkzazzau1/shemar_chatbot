@@ -14,6 +14,7 @@ def answer(question: str, history: list, faqs: list, products: list) -> str:
     catalogue = "\n".join(
         f"{p.name} — ₦{p.price_kobo // 100:,} ({p.category}){'' if p.in_stock else ' — out of stock'}"
         f"{' — sizes: ' + ', '.join(p.sizes) if p.sizes else ''}{' — colours: ' + ', '.join(p.colors) if p.colors else ''}"
+        f"{' — about it: ' + ' '.join(p.description.split())[:600] if p.description else ''}"
         for p in products
     )
     instructions = "\n\n".join([

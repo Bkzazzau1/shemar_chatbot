@@ -24,7 +24,7 @@ const variantsOf = (sizes, colors) => (sizes.length ? sizes : [""]).flatMap((siz
   [`${size}|${color}`, [size, color].filter(Boolean).join(" · ") || "This piece"]));
 const emptyFaq = { intent: "", keywords: "", answer: "" };
 const emptyZone = { name: "", fee: "" };
-const emptyProduct = { name: "", category: "", price: "", image: "", image_back: "", spin_images: [], sizes: "", colors: "", stock: {}, gallery: [], in_stock: true, active: true };
+const emptyProduct = { name: "", category: "", price: "", description: "", image: "", image_back: "", spin_images: [], sizes: "", colors: "", stock: {}, gallery: [], in_stock: true, active: true };
 
 function Login({ onToken }) {
   const [form, setForm] = useState({ username: "", password: "" });
@@ -177,6 +177,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
       spin_images: productForm.spin_images,
       sizes: listOf(productForm.sizes), colors: listOf(productForm.colors),
       gallery: productForm.gallery,
+      description: productForm.description.trim() || null,
       // Boxes left empty are not counted; the server drops counts for choices no longer offered.
       stock: Object.fromEntries(Object.entries(productForm.stock).filter(([, left]) => String(left).trim() !== "").map(([key, left]) => [key, Number(left)])),
       in_stock: productForm.in_stock, active: productForm.active,
@@ -323,6 +324,9 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
           onChange={(e) => setProductForm((x) => ({ ...x, image: e.target.value }))} className={input} />
         <div className="flex flex-col gap-2"><button type="submit" className={goldButton}>{editing ? "Save changes" : "Add product"}</button>
           <button type="button" onClick={clearForms} className={plainButton}>Clear</button></div>
+        <textarea aria-label="Description" rows={4} maxLength={3000} value={productForm.description}
+          placeholder="Description (optional): fabric, fit, what it comes with, how to care for it. Press Enter for a new paragraph."
+          onChange={(e) => setProductForm((x) => ({ ...x, description: e.target.value }))} className={`${input} md:col-span-5`} />
         <div className="grid gap-3 md:col-span-5 md:grid-cols-2">
           <input aria-label="Sizes" placeholder="Sizes, separated by commas (e.g. S, M, L, XL)" value={productForm.sizes}
             onChange={(e) => setProductForm((x) => ({ ...x, sizes: e.target.value }))} className={input} />
@@ -419,6 +423,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
             <h3 className="font-bold text-[#D4AF37]">{row.name}</h3>
             <p className="mt-1 text-xs text-neutral-400">{row.category} · {row.in_stock ? "In stock" : "Out of stock"} · {row.active ? "Shown in the shop" : "Hidden"}</p>
             <p className="mt-2">{formatNaira(row.price_kobo)}</p>
+            <p className="mt-1 text-xs text-neutral-400">{row.description ? `Description: ${row.description.length > 90 ? `${row.description.slice(0, 90)}…` : row.description}` : "No description yet"}</p>
             {(row.sizes?.length > 0 || row.colors?.length > 0) && <p className="mt-1 text-xs text-neutral-400">
               {[row.sizes?.length > 0 && `Sizes: ${row.sizes.join(", ")}`, row.colors?.length > 0 && `Colours: ${row.colors.join(", ")}`].filter(Boolean).join(" · ")}
             </p>}
@@ -427,7 +432,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
             </p>}
             <button className="mt-3 text-[#D4AF37] underline" onClick={() => {
               setEditing(row.id); setError("");
-              setProductForm({ name: row.name, category: row.category, price: String(row.price_kobo / 100), image: row.image || "", image_back: row.image_back || "", spin_images: row.spin_images || [], sizes: (row.sizes || []).join(", "), colors: (row.colors || []).join(", "), gallery: row.gallery || [], stock: Object.fromEntries(Object.entries(row.stock || {}).map(([key, left]) => [key, String(left)])), in_stock: row.in_stock, active: row.active });
+              setProductForm({ name: row.name, category: row.category, price: String(row.price_kobo / 100), description: row.description || "", image: row.image || "", image_back: row.image_back || "", spin_images: row.spin_images || [], sizes: (row.sizes || []).join(", "), colors: (row.colors || []).join(", "), gallery: row.gallery || [], stock: Object.fromEntries(Object.entries(row.stock || {}).map(([key, left]) => [key, String(left)])), in_stock: row.in_stock, active: row.active });
             }}>Edit</button>
           </>}
           {view === "Delivery" && <>

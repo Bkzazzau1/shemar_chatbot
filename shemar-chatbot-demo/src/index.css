@@ -296,3 +296,7 @@ a, button, input, textarea, select { -webkit-tap-highlight-color: transparent; }
   cursor: zoom-out;
 }
 .shemar-zoom img { max-width: 100%; max-height: 100%; object-fit: contain; cursor: default; }
+
+/* A product's description: the shop's own line breaks are kept. */
+.shemar-about p { white-space: pre-line; overflow-wrap: anywhere; }
+.shemar-about p + p { margin-top: .8em; }

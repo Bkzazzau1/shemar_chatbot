@@ -334,6 +334,9 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot }) 
         <motion.div key={`about-${product.id}`} className="order-2 lg:order-1" initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.15 }}>
           <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-[#D4AF37]">{product.category}</p>
           <h2 className="shemar-display mt-3 text-4xl font-medium leading-tight text-[#FBF5E9] sm:text-5xl">{product.name}</h2>
+          {product.description && <div className="shemar-about mt-5 max-w-md text-sm leading-7 text-neutral-300">
+            {product.description.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+          </div>}
           <ul className="mt-6 space-y-2 text-sm leading-6 text-neutral-400">
             <li>Shemar Collection</li>
             {product.rating != null && <li className="flex items-center gap-1.5"><Star size={13} className="fill-[#D4AF37] text-[#D4AF37]" /> {product.rating} rating</li>}

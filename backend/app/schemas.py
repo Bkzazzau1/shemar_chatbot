@@ -35,6 +35,7 @@ class ProductIn(BaseModel):
     category: Text(1, 80)
     price_kobo: int = Field(gt=0, le=10_000_000_00)
     rating: Optional[float] = Field(default=None, ge=0, le=5)
+    description: Optional[Text(1, 3000)] = None
     image: Optional[Text(1, 500)] = None
     image_back: Optional[Text(1, 500)] = None
     spin_images: Annotated[list[Text(1, 500)], Field(max_length=MAX_SPIN_PHOTOS)] = []
@@ -67,6 +68,7 @@ class ProductOut(Out):
     category: str
     price_kobo: int
     rating: Optional[float]
+    description: Optional[str]
     image: Optional[str]
     image_back: Optional[str]
     spin_images: list[str]

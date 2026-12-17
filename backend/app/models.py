@@ -36,6 +36,8 @@ class Product(Base):
     category: Mapped[str] = mapped_column(String(80))
     price_kobo: Mapped[int] = mapped_column(Integer)
     rating: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    # What the shop says about the piece on its page: fabric, fit, care. Plain text.
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     # "dress", "handbag" or "heels" for a picture built into the site, or a full image URL.
     image: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     # Photo of the back, shown when the customer turns the piece round.

@@ -29,7 +29,7 @@ def test_seeded_faqs_and_products_are_public(client):
     products = client.get("/products").json()
     assert len(products) == 9
     assert products[0] == {"id": 1, "name": "Luxury Black Evening Dress", "category": "Fashion Dress",
-                           "price_kobo": 5800000, "rating": 4.9, "image": "dress", "image_back": None,
+                           "price_kobo": 5800000, "rating": 4.9, "description": None, "image": "dress", "image_back": None,
                            "spin_images": [], "sizes": [], "colors": [], "gallery": [], "stock": {},
                            "in_stock": True}
 
@@ -165,7 +165,12 @@ def test_admin_manages_products(client, admin):
     shown = client.put(f"/admin/products/{created['id']}", json={**new, **photos}, headers=admin).json()
     assert shown["image_back"] == photos["image_back"]
     assert client.get("/products").json()[-1]["image_back"] == photos["image_back"]
-    assert shown["spin_images"] == []
+    assert shown["spin_images"] == [] and shown["description"] is None
+    about = "  Flowing crepe, fully lined.\n\nDry clean only.  "
+    described = client.put(f"/admin/products/{created['id']}", json={**new, "description": about}, headers=admin).json()
+    assert described["description"] == about.strip()
+    assert client.get("/products").json()[-1]["description"] == about.strip()
+    assert client.put(f"/admin/products/{created['id']}", json={**new, "description": "x" * 3001}, headers=admin).status_code == 422
     spin = [f"https://api.example.com/media/spin{n}.webp" for n in range(12)]
     turned = client.put(f"/admin/products/{created['id']}", json={**new, "spin_images": spin}, headers=admin).json()
     assert turned["spin_images"] == spin
