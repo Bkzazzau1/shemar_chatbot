@@ -75,6 +75,9 @@ export const api = {
   feedback: (body) => request("/feedback", { method: "POST", body }),
   escalate: (body) => request("/escalations", { method: "POST", body }),
 
+  productReviews: (id) => request(`/products/${id}/reviews`),
+  addReview: (id, body) => request(`/products/${id}/reviews`, { method: "POST", body }),
+
   config: () => request("/config"),
   deliveryZones: () => request("/delivery-zones"),
   createOrder: (body) => request("/orders", { method: "POST", body }),
@@ -93,6 +96,8 @@ export const api = {
   deleteFaq: (token, id) => request(`/admin/faqs/${id}`, { method: "DELETE", token }),
   setEscalationStatus: (token, id, status) =>
     request(`/admin/escalations/${id}`, { method: "PATCH", token, body: { status } }),
+  setReviewHidden: (token, id, hidden) => request(`/admin/reviews/${id}`, { method: "PATCH", token, body: { hidden } }),
+  deleteReview: (token, id) => request(`/admin/reviews/${id}`, { method: "DELETE", token }),
   saveProduct: (token, id, body) =>
     request(id ? `/admin/products/${id}` : "/admin/products", { method: id ? "PUT" : "POST", token, body }),
   saveDeliveryZone: (token, id, body) =>

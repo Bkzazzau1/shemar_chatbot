@@ -29,7 +29,7 @@ def test_seeded_faqs_and_products_are_public(client):
     products = client.get("/products").json()
     assert len(products) == 9
     assert products[0] == {"id": 1, "name": "Luxury Black Evening Dress", "category": "Fashion Dress",
-                           "price_kobo": 5800000, "rating": 4.9, "description": None, "image": "dress", "image_back": None,
+                           "price_kobo": 5800000, "rating": None, "review_count": 0, "description": None, "image": "dress", "image_back": None,
                            "spin_images": [], "sizes": [], "colors": [], "gallery": [], "stock": {},
                            "in_stock": True}
 
@@ -237,6 +237,47 @@ def test_stock_is_counted_per_size_and_colour(client, admin):
     assert order(client, [{"product_id": 3, "quantity": 2}]).json()["detail"] == "Only 1 of Elegant Ladies Handbag left."
     assert order(client, [{"product_id": 3, "quantity": 1}]).status_code == 201
     assert order(client, [{"product_id": 3, "quantity": 1}]).json()["detail"] == "Elegant Ladies Handbag is sold out."
+
+
+def test_only_buyers_review_and_the_rating_is_their_average(client, admin):
+    reference = order(client, [{"product_id": 1, "quantity": 1}]).json()["reference"]
+    order_id = client.get("/admin/orders", headers=admin).json()[0]["id"]
+    review = {"reference": reference, "email": CUSTOMER["email"], "name": "Amina", "rating": 5, "comment": "Lovely fit."}
+    post = lambda body, product=1: client.post(f"/products/{product}/reviews", json=body)
+
+    assert post(review).json()["detail"] == "You can review this piece once your order has been paid for."
+    client.patch(f"/admin/orders/{order_id}", json={"status": "paid"}, headers=admin)
+    assert post({**review, "email": "someone@else.com"}).status_code == 404
+    assert post(review, product=3).json()["detail"] == "That order does not include this piece."
+    assert post({**review, "rating": 6}).status_code == 422
+
+    created = post(review)
+    assert created.status_code == 201 and set(created.json()) == {"id", "name", "rating", "comment", "created_at"}
+    assert [r["comment"] for r in client.get("/products/1/reviews").json()] == ["Lovely fit."]
+    first = client.get("/products").json()[0]
+    assert (first["rating"], first["review_count"]) == (5.0, 1)
+
+    # The same order again rewrites its review; a second order adds one.
+    assert post({**review, "rating": 4, "comment": None}).status_code == 201
+    assert len(client.get("/products/1/reviews").json()) == 1
+    second = order(client, [{"product_id": 1, "quantity": 1}]).json()["reference"]
+    client.patch(f"/admin/orders/{order_id + 1}", json={"status": "delivered"}, headers=admin)
+    assert post({**review, "reference": second, "name": "Bola", "rating": 1}).status_code == 201
+    first = client.get("/products").json()[0]
+    assert (first["rating"], first["review_count"]) == (2.5, 2)
+
+    listed = client.get("/admin/reviews", headers=admin).json()
+    assert client.get("/admin/reviews").status_code == 401
+    assert listed[0]["name"] == "Bola" and listed[0]["order_reference"] == second
+    assert listed[0]["product_name"] == "Luxury Black Evening Dress"
+    hidden = client.patch(f"/admin/reviews/{listed[0]['id']}", json={"hidden": True}, headers=admin)
+    assert hidden.json()["hidden"] is True
+    assert [r["name"] for r in client.get("/products/1/reviews").json()] == ["Amina"]
+    assert client.get("/products").json()[0]["rating"] == 4.0
+    assert post({**review, "reference": second, "name": "Bola", "rating": 1}).status_code == 409
+    assert client.delete(f"/admin/reviews/{listed[1]['id']}", headers=admin).status_code == 204
+    first = client.get("/products").json()[0]
+    assert (first["rating"], first["review_count"]) == (None, 0)
 
 
 # Orders

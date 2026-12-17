@@ -10,8 +10,9 @@ from sqlalchemy.orm import Session, selectinload
 from .. import gemini, mailer, paystack, schemas
 from ..config import get_settings
 from ..db import get_db
-from ..models import AdminUser, Conversation, DeliveryZone, Escalation, Faq, Feedback, Order, Product
+from ..models import AdminUser, Conversation, DeliveryZone, Escalation, Faq, Feedback, Order, Product, Review
 from .orders import move_stock
+from .reviews import refresh_rating
 from ..security import hash_password, limiter, make_token, require_admin, verify_password
 
 router = APIRouter(prefix="/admin")
@@ -52,6 +53,7 @@ def summary(db: Session = Depends(get_db)):
         "pending_escalations": count(db, Escalation, Escalation.status == "Pending"),
         "products": count(db, Product, Product.active),
         "orders": count(db, Order),
+        "reviews": count(db, Review),
         "paid_orders": count(db, Order, Order.status != "pending_payment", Order.status != "cancelled"),
         "ai_answers": gemini.enabled(),
         "payments": paystack.enabled(),
@@ -269,6 +271,44 @@ def set_order_status(order_id: int, body: schemas.OrderStatusIn, db: Session = D
         row.paid_at = datetime.now(timezone.utc)
     db.commit()
     return row
+
+
+# Customer reviews
+
+def admin_review(review: Review) -> schemas.AdminReviewOut:
+    return schemas.AdminReviewOut(
+        id=review.id, name=review.name, rating=review.rating, comment=review.comment,
+        created_at=review.created_at, product_id=review.product_id, product_name=review.product.name,
+        order_reference=review.order.reference, hidden=review.hidden)
+
+
+@secured.get("/reviews", response_model=list[schemas.AdminReviewOut])
+def reviews(limit: int = 200, db: Session = Depends(get_db)):
+    rows = db.scalars(select(Review).options(selectinload(Review.product), selectinload(Review.order))
+                      .order_by(Review.id.desc()).limit(page(limit)))
+    return [admin_review(row) for row in rows]
+
+
+@secured.patch("/reviews/{review_id}", response_model=schemas.AdminReviewOut)
+def set_review_hidden(review_id: int, body: schemas.ReviewHiddenIn, db: Session = Depends(get_db)):
+    row = db.get(Review, review_id)
+    if not row:
+        raise HTTPException(404, "Review not found.")
+    row.hidden = body.hidden
+    refresh_rating(db, row.product)
+    db.commit()
+    return admin_review(row)
+
+
+@secured.delete("/reviews/{review_id}", status_code=204)
+def delete_review(review_id: int, db: Session = Depends(get_db)):
+    row = db.get(Review, review_id)
+    if not row:
+        raise HTTPException(404, "Review not found.")
+    product = row.product
+    db.delete(row)
+    refresh_rating(db, product)
+    db.commit()
 
 
 router.include_router(secured)

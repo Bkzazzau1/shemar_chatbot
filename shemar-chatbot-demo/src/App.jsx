@@ -600,7 +600,8 @@ function Shop() {
   const [cartNotice, setCartNotice] = useState("");
   const [faqs, setFaqs] = useState(knowledgeBase);
   const [products, setProducts] = useState(() => seedProducts.map((product) => ({
-    ...product, price_kobo: Number(product.price.replace(/[^0-9]/g, "")) * 100, in_stock: true,
+    // Ratings come only from customer reviews, which the built-in catalogue does not have.
+    ...product, price_kobo: Number(product.price.replace(/[^0-9]/g, "")) * 100, in_stock: true, rating: null, review_count: 0,
   })));
   // The site keeps working on its built-in FAQs and catalogue when the server cannot be reached.
   const loadFaqs = () => api.faqs().then((rows) => rows.length && setFaqs(rows)).catch(() => {});
@@ -662,7 +663,7 @@ function Shop() {
           }} />
       ) : (
         page === "product" ? (
-          <ProductView products={products} productId={productId} onAddToCart={addToCart} onTryChatbot={() => setChatOpen(true)} />
+          <ProductView products={products} productId={productId} onAddToCart={addToCart} onTryChatbot={() => setChatOpen(true)} onReviewed={loadProducts} />
         ) : (
           <Home products={products} onTryChatbot={() => setChatOpen(true)} />
         )

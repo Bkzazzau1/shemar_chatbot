@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Minus, Plus, Search, Star, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { soldOut as isSoldOut, stockLeft } from "./api.js";
+import Reviews from "./Reviews.jsx";
 
 // Line drawings used until a product has its own photo, one per kind of piece.
 const DRAWINGS = {
@@ -248,7 +249,7 @@ export function Home({ products, onTryChatbot }) {
   </>;
 }
 
-export function ProductView({ products, productId, onAddToCart, onTryChatbot }) {
+export function ProductView({ products, productId, onAddToCart, onTryChatbot, onReviewed }) {
   const index = products.findIndex((p) => String(p.id) === String(productId));
   const product = products[index];
   const [quantity, setQuantity] = useState(1);
@@ -339,7 +340,8 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot }) 
           </div>}
           <ul className="mt-6 space-y-2 text-sm leading-6 text-neutral-400">
             <li>Shemar Collection</li>
-            {product.rating != null && <li className="flex items-center gap-1.5"><Star size={13} className="fill-[#D4AF37] text-[#D4AF37]" /> {product.rating} rating</li>}
+            {product.rating != null && product.review_count > 0 && <li><a href="#reviews" onClick={(event) => { event.preventDefault(); document.getElementById("reviews")?.scrollIntoView({ behavior: "smooth" }); }}
+              className="flex items-center gap-1.5 hover:text-[#D4AF37]"><Star size={13} className="fill-[#D4AF37] text-[#D4AF37]" /> {product.rating} · {product.review_count} {product.review_count === 1 ? "review" : "reviews"}</a></li>}
             <li>{soldOut ? "Currently out of stock" : "In stock"}</li>
             <li>Delivery is charged separately</li>
           </ul>
@@ -392,6 +394,8 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot }) 
         <button type="button" aria-label="Next photo" className="shemar-rail-arrow" style={{ top: "calc(50% - 20px)", right: 16 }} onClick={(event) => { event.stopPropagation(); setZoomed((zoomed + 1) % photos.length); }}><ArrowRight size={16} /></button>
       </>}
     </div>}
+
+    <Reviews product={product} onChanged={onReviewed} />
 
     {suggestions.length > 0 && <section className="border-t border-white/10 px-5 py-14 sm:px-8">
       <p className="mx-auto max-w-6xl text-[11px] font-semibold uppercase tracking-[0.35em] text-[#D4AF37]">You may also like</p>

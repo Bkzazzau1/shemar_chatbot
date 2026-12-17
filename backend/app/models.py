@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -35,7 +35,10 @@ class Product(Base):
     name: Mapped[str] = mapped_column(String(160))
     category: Mapped[str] = mapped_column(String(80))
     price_kobo: Mapped[int] = mapped_column(Integer)
+    # Average of the customer reviews on show, and how many there are. Kept up to date by
+    # routers/reviews.py; never typed in by hand.
     rating: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    review_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     # What the shop says about the piece on its page: fabric, fit, care. Plain text.
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     # "dress", "handbag" or "heels" for a picture built into the site, or a full image URL.
@@ -132,6 +135,23 @@ class OrderItem(Base):
     quantity: Mapped[int] = mapped_column(Integer)
     size: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
     color: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+
+
+class Review(Base):
+    """What a customer who bought a piece says about it. One per piece per order."""
+    __tablename__ = "reviews"
+    __table_args__ = (UniqueConstraint("product_id", "order_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), index=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"))
+    name: Mapped[str] = mapped_column(String(60))  # As the customer wants it shown.
+    rating: Mapped[int] = mapped_column(Integer)   # 1 to 5 stars.
+    comment: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # Taken off the shop by the administrator, but kept.
+    hidden: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    product: Mapped["Product"] = relationship()
+    order: Mapped["Order"] = relationship()
 
 
 class Payment(Base):

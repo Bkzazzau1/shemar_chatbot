@@ -4,11 +4,12 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import inspect, text
+from sqlalchemy import inspect, select, text
 
 from .config import get_settings
 from .db import Base, SessionLocal, engine
-from .routers import admin, orders, shop
+from .models import Product
+from .routers import admin, orders, reviews, shop
 from .seed import seed
 
 logging.basicConfig(level=logging.INFO)
@@ -18,7 +19,8 @@ settings = get_settings()
 # Columns added to tables that already exist on the server. create_all only makes new tables.
 ADDED_COLUMNS = {
     "products": {"image_back": "VARCHAR(500)", "spin_images": "JSON", "sizes": "JSON", "colors": "JSON",
-                 "stock": "JSON", "gallery": "JSON", "description": "TEXT"},
+                 "stock": "JSON", "gallery": "JSON", "description": "TEXT",
+                 "review_count": "INTEGER NOT NULL DEFAULT 0"},
     "order_items": {"size": "VARCHAR(40)", "color": "VARCHAR(40)"},
     "orders": {
         "delivery_zone": "VARCHAR(80)",
@@ -43,6 +45,10 @@ async def lifespan(app: FastAPI):
     add_missing_columns()
     with SessionLocal() as db:
         seed(db)
+        # Ratings shown in the shop come only from customer reviews.
+        for product in db.scalars(select(Product)):
+            reviews.refresh_rating(db, product)
+        db.commit()
     yield
 
 
@@ -62,6 +68,7 @@ app.add_middleware(
 )
 app.include_router(shop.router)
 app.include_router(orders.router)
+app.include_router(reviews.router)
 app.include_router(admin.router)
 
 

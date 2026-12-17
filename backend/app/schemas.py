@@ -34,7 +34,6 @@ class ProductIn(BaseModel):
     name: Text(1, 160)
     category: Text(1, 80)
     price_kobo: int = Field(gt=0, le=10_000_000_00)
-    rating: Optional[float] = Field(default=None, ge=0, le=5)
     description: Optional[Text(1, 3000)] = None
     image: Optional[Text(1, 500)] = None
     image_back: Optional[Text(1, 500)] = None
@@ -68,6 +67,7 @@ class ProductOut(Out):
     category: str
     price_kobo: int
     rating: Optional[float]
+    review_count: int
     description: Optional[str]
     image: Optional[str]
     image_back: Optional[str]
@@ -186,6 +186,34 @@ class AdminOrderOut(OrderOut):
     phone: str
     address: str
     note: Optional[str]
+
+
+class ReviewIn(BaseModel):
+    # The order the piece was bought on, and the email used for it: proof of purchase.
+    reference: Text(4, 20)
+    email: EmailStr
+    name: Text(1, 60)
+    rating: int = Field(ge=1, le=5)
+    comment: Optional[Text(1, 1500)] = None
+
+
+class ReviewOut(Out):
+    id: int
+    name: str
+    rating: int
+    comment: Optional[str]
+    created_at: datetime
+
+
+class AdminReviewOut(ReviewOut):
+    product_id: int
+    product_name: str
+    order_reference: str
+    hidden: bool
+
+
+class ReviewHiddenIn(BaseModel):
+    hidden: bool
 
 
 class OrderStatusIn(BaseModel):

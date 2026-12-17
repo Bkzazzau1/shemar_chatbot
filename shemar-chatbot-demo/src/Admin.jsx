@@ -12,7 +12,7 @@ const ORDER_STATUSES = {
 };
 const VIEWS = {
   FAQs: "faqs", Conversations: "conversations", Feedback: "feedback",
-  "Support requests": "escalations", Products: "products", Delivery: "delivery-zones", Orders: "orders",
+  "Support requests": "escalations", Products: "products", Delivery: "delivery-zones", Orders: "orders", Reviews: "reviews",
 };
 const MIN_SPIN_PHOTOS = 4;
 const MAX_SPIN_PHOTOS = 72;
@@ -181,7 +181,6 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
       // Boxes left empty are not counted; the server drops counts for choices no longer offered.
       stock: Object.fromEntries(Object.entries(productForm.stock).filter(([, left]) => String(left).trim() !== "").map(([key, left]) => [key, Number(left)])),
       in_stock: productForm.in_stock, active: productForm.active,
-      rating: shown?.find((p) => p.id === editing)?.rating ?? null,
     };
     if (await run(() => api.saveProduct(token, editing, body))) { clearForms(); await load(); onProductsChanged(); }
   };
@@ -273,7 +272,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
   const tiles = summary ? [
     ["Conversations", summary.conversations], ["FAQs", summary.faqs], ["Feedback", summary.feedback],
     ["Pending support requests", summary.pending_escalations], ["Products on sale", summary.products],
-    ["Orders", summary.orders],
+    ["Orders", summary.orders], ["Reviews", summary.reviews],
   ] : [];
 
   return <section id="admin" className="min-h-[calc(100vh-81px)] bg-[#070707] py-16 text-white">
@@ -465,6 +464,19 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
               onChange={async (e) => { await run(() => api.setOrderStatus(token, row.id, e.target.value)); await load(); }}>
               {Object.entries(ORDER_STATUSES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
+          </>}
+          {view === "Reviews" && <>
+            <h3 className="font-bold text-[#D4AF37]">{row.product_name}</h3>
+            <p className="mt-1 text-xs text-neutral-400">{"★".repeat(row.rating)}{"☆".repeat(5 - row.rating)} · {row.name} · order {row.order_reference} · {new Date(row.created_at).toLocaleString()}</p>
+            {row.comment ? <p className="mt-2 whitespace-pre-line break-words">{row.comment}</p> : <p className="mt-2 text-neutral-500">No comment, stars only.</p>}
+            <p className="mt-2 text-xs text-neutral-400">{row.hidden ? "Hidden: customers cannot see it and it does not count in the rating." : "Shown in the shop."}</p>
+            <div className="mt-3 flex gap-4">
+              <button className="text-[#D4AF37] underline" onClick={async () => { await run(() => api.setReviewHidden(token, row.id, !row.hidden)); await load(); onProductsChanged(); }}>{row.hidden ? "Show again" : "Hide"}</button>
+              <button className="text-red-300 underline" onClick={async () => {
+                if (!window.confirm("Delete this review for good?")) return;
+                await run(() => api.deleteReview(token, row.id)); await load(); onProductsChanged();
+              }}>Delete</button>
+            </div>
           </>}
           {["Conversations", "Feedback", "Support requests"].includes(view) && <>
             <p className="text-xs text-[#D4AF37]">{row.rating || row.status || row.intent} · {new Date(row.created_at).toLocaleString()}</p>

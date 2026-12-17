@@ -2,6 +2,7 @@
 import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, formatNaira, optionsLabel } from "./api.js";
+import { REVIEW_KEY, canReview } from "./Reviews.jsx";
 
 const input = "w-full rounded-lg border border-white/20 bg-black p-3 text-sm text-white outline-none placeholder:text-neutral-500 focus:border-[#D4AF37]";
 const goldButton = "rounded-full bg-[#D4AF37] px-6 py-3 text-sm font-semibold text-black transition hover:bg-[#F0D681] disabled:opacity-60";
@@ -120,7 +121,10 @@ export default function Track({ onTryChatbot }) {
 
         <ul className="mt-6 divide-y divide-white/10 border-t border-white/10 text-sm">
           {order.items.map((item, index) => <li key={index} className="flex justify-between gap-4 py-3">
-            <span>{item.quantity} × {item.name}{(item.size || item.color) && <span className="text-neutral-400"> · {optionsLabel(item.size, item.color)}</span>}</span>
+            <span>{item.quantity} × {item.name}{(item.size || item.color) && <span className="text-neutral-400"> · {optionsLabel(item.size, item.color)}</span>}
+              {canReview(order) && <a href={`#product-${item.product_id}`} className="ml-3 text-xs text-[#D4AF37] underline underline-offset-4"
+                onClick={() => { try { sessionStorage.setItem(REVIEW_KEY, JSON.stringify({ reference: order.reference, email: form.email.trim(), product_id: item.product_id })); } catch { /* The form then starts empty. */ } }}>Review this piece</a>}
+            </span>
             <span className="text-neutral-300">{formatNaira(item.unit_price_kobo * item.quantity)}</span>
           </li>)}
         </ul>
