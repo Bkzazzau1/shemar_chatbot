@@ -42,6 +42,9 @@ class Product(Base):
     image_back: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     # Photos taken in a circle round the piece, in order, for the full spin on its page.
     spin_images: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    # What the customer picks from on the product page, e.g. ["S", "M", "L"]. Empty: nothing to pick.
+    sizes: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
+    colors: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
     in_stock: Mapped[bool] = mapped_column(Boolean, default=True)
     # Removed products are hidden, not deleted, so old orders still point at them.
     active: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -116,6 +119,8 @@ class OrderItem(Base):
     name: Mapped[str] = mapped_column(String(160))
     unit_price_kobo: Mapped[int] = mapped_column(Integer)
     quantity: Mapped[int] = mapped_column(Integer)
+    size: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    color: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
 
 
 class Payment(Base):

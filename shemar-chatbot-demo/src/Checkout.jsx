@@ -1,6 +1,6 @@
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { api, formatNaira } from "./api.js";
+import { api, cartLine, formatNaira, optionsLabel } from "./api.js";
 
 const ORDER_KEY = "shemar_last_order";
 const input = "w-full rounded-lg border border-white/20 bg-black p-3 text-sm text-white outline-none placeholder:text-neutral-500 focus:border-[#D4AF37]";
@@ -107,12 +107,18 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
   }, []);
 
   const lines = Object.entries(cart)
-    .map(([id, quantity]) => ({ product: products.find((p) => String(p.id) === id), quantity }))
+    .map(([key, quantity]) => {
+      const { id, size, color } = cartLine(key);
+      const product = products.find((p) => String(p.id) === id);
+      // The piece must be bought in one of the sizes and colours it comes in now.
+      const fits = (offered, chosen) => (offered?.length ? offered.includes(chosen) : !chosen);
+      return { key, product, quantity, size, color, stale: product && !(fits(product.sizes, size) && fits(product.colors, color)) };
+    })
     .filter((line) => line.product);
   const subtotal = lines.reduce((sum, { product, quantity }) => sum + product.price_kobo * quantity, 0);
   const zone = zones?.find((z) => String(z.id) === zoneId);
   const total = subtotal + (zone ? zone.fee_kobo : 0);
-  const unavailable = lines.filter(({ product }) => product.in_stock === false);
+  const unavailable = lines.filter(({ product, stale }) => product.in_stock === false || stale);
 
   const pay = async (target) => {
     setBusy(true);
@@ -136,7 +142,7 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
         customer_name: form.customer_name.trim(), email: form.email.trim(), phone: form.phone.trim(),
         address: form.address.trim(), note: form.note.trim() || null,
         delivery_zone_id: zone ? zone.id : null,
-        items: lines.map(({ product, quantity }) => ({ product_id: product.id, quantity })),
+        items: lines.map(({ product, quantity, size, color }) => ({ product_id: product.id, quantity, size, color })),
       });
       const saved = { reference: placed.reference, email: form.email.trim(), phone: form.phone.trim(),
         total_kobo: placed.total_kobo, status: placed.status,
@@ -182,23 +188,27 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
         <div className={panel}>
           <h3 className="text-lg font-bold">Items</h3>
           <ul className="mt-4 divide-y divide-white/10">
-            {lines.map(({ product, quantity }) => <li key={product.id} className="flex items-center gap-3 py-4">
+            {lines.map(({ key, product, quantity, size, color, stale }) => <li key={key} className="flex items-center gap-3 py-4">
               {product.image
                 ? <img src={product.image} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
                 : <div className="h-16 w-16 shrink-0 rounded-xl bg-[#D4AF37]/10" />}
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{product.name}</p>
+                {(size || color) && <p className="text-xs text-neutral-400">{optionsLabel(size, color)}</p>}
                 <p className="text-sm text-[#F1D37E]">{formatNaira(product.price_kobo)}</p>
+                {stale && <p className="text-xs text-red-300">
+                  {size || color ? "This size or colour is no longer offered." : "This piece now comes in sizes or colours."} Remove it and <a className="underline" href={`#product-${product.id}`}>choose again</a>.
+                </p>}
                 {product.in_stock === false && <p className="text-xs text-red-300">Out of stock. Remove it to continue.</p>}
               </div>
               <div className="flex items-center gap-1">
                 <button type="button" aria-label={`One less ${product.name}`} className="rounded-lg border border-white/20 p-2"
-                  onClick={() => setQuantity(product.id, quantity - 1)}><Minus size={14} /></button>
+                  onClick={() => setQuantity(key, quantity - 1)}><Minus size={14} /></button>
                 <span className="w-7 text-center text-sm" aria-label={`Quantity of ${product.name}`}>{quantity}</span>
                 <button type="button" aria-label={`One more ${product.name}`} className="rounded-lg border border-white/20 p-2 disabled:opacity-40"
-                  disabled={quantity >= 20} onClick={() => setQuantity(product.id, quantity + 1)}><Plus size={14} /></button>
+                  disabled={quantity >= 20} onClick={() => setQuantity(key, quantity + 1)}><Plus size={14} /></button>
                 <button type="button" aria-label={`Remove ${product.name}`} className="ml-1 rounded-lg p-2 text-neutral-400 hover:text-red-300"
-                  onClick={() => setQuantity(product.id, 0)}><Trash2 size={16} /></button>
+                  onClick={() => setQuantity(key, 0)}><Trash2 size={16} /></button>
               </div>
             </li>)}
           </ul>

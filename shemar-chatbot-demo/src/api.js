@@ -46,6 +46,16 @@ export function chatSessionId() {
 
 export const formatNaira = (kobo) => "₦" + Math.round(kobo / 100).toLocaleString("en-NG");
 
+// A cart line is one product in one size and colour. Its key is "id", or "id|size|colour"
+// when the customer picked any; size and colour names never contain a bar.
+export const cartKey = (id, size, color) => (size || color ? `${id}|${size || ""}|${color || ""}` : String(id));
+export const cartLine = (key) => {
+  const [id, size = "", color = ""] = String(key).split("|");
+  return { id, size: size || null, color: color || null };
+};
+// "Size M · Black", or "" when nothing was picked.
+export const optionsLabel = (size, color) => [size && `Size ${size}`, color].filter(Boolean).join(" · ");
+
 export const api = {
   faqs: () => request("/faqs"),
   products: () => request("/products"),

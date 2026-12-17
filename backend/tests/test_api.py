@@ -30,7 +30,7 @@ def test_seeded_faqs_and_products_are_public(client):
     assert len(products) == 9
     assert products[0] == {"id": 1, "name": "Luxury Black Evening Dress", "category": "Fashion Dress",
                            "price_kobo": 5800000, "rating": 4.9, "image": "dress", "image_back": None,
-                           "spin_images": [],
+                           "spin_images": [], "sizes": [], "colors": [],
                            "in_stock": True}
 
 
@@ -171,6 +171,34 @@ def test_admin_manages_products(client, admin):
     assert turned["spin_images"] == spin
     assert client.get("/products").json()[-1]["spin_images"] == spin
     too_many = client.put(f"/admin/products/{created['id']}", json={**new, "spin_images": spin * 7}, headers=admin)
+    assert too_many.status_code == 422
+
+
+def test_sizes_and_colours_are_chosen_per_order_line(client, admin):
+    row = client.get("/admin/products", headers=admin).json()[0]
+    options = {**row, "sizes": ["S", "M", "L"], "colors": ["Black", "Wine"]}
+    assert client.put("/admin/products/1", json=options, headers=admin).json()["sizes"] == ["S", "M", "L"]
+    assert client.get("/products").json()[0]["colors"] == ["Black", "Wine"]
+    repeated = client.put("/admin/products/1", json={**options, "sizes": ["M", "m"]}, headers=admin)
+    assert repeated.status_code == 422
+
+    missing = order(client, [{"product_id": 1, "quantity": 1}])
+    assert missing.status_code == 422 and missing.json()["detail"] == "Choose a size for Luxury Black Evening Dress."
+    assert order(client, [{"product_id": 1, "quantity": 1, "size": "M"}]).json()["detail"].startswith("Choose a colour")
+    assert order(client, [{"product_id": 1, "quantity": 1, "size": "XXL", "color": "Black"}]).status_code == 422
+
+    placed = order(client, [
+        {"product_id": 1, "quantity": 1, "size": "m", "color": "black"},
+        {"product_id": 1, "quantity": 2, "size": "M", "color": "Black"},
+        {"product_id": 1, "quantity": 1, "size": "L", "color": "Wine"},
+        {"product_id": 3, "quantity": 1, "size": "M"},  # This piece has no sizes, so the size is dropped.
+    ])
+    assert placed.status_code == 201
+    lines = [(i["product_id"], i["size"], i["color"], i["quantity"]) for i in placed.json()["items"]]
+    assert lines == [(1, "M", "Black", 3), (1, "L", "Wine", 1), (3, None, None, 1)]
+    assert placed.json()["total_kobo"] == 4 * 5800000 + 4500000
+    too_many = order(client, [{"product_id": 1, "quantity": 15, "size": "S", "color": "Black"},
+                              {"product_id": 1, "quantity": 6, "size": "L", "color": "Black"}])
     assert too_many.status_code == 422
 
 

@@ -6,6 +6,9 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, 
 Text = lambda low, high: Annotated[str, StringConstraints(strip_whitespace=True, min_length=low, max_length=high)]
 SessionId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9-]{8,64}$")]
 MAX_SPIN_PHOTOS = 72
+# A size or colour name. No commas or bars: the admin page lists them separated by commas.
+Option = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[^,|\n]{1,40}$")]
+Options = Annotated[list[Option], Field(max_length=20)]
 ORDER_STATUSES = ("pending_payment", "paid", "processing", "shipped", "delivered", "cancelled")
 
 
@@ -34,6 +37,15 @@ class ProductIn(BaseModel):
     image: Optional[Text(1, 500)] = None
     image_back: Optional[Text(1, 500)] = None
     spin_images: Annotated[list[Text(1, 500)], Field(max_length=MAX_SPIN_PHOTOS)] = []
+    sizes: Options = []
+    colors: Options = []
+
+    @field_validator("sizes", "colors")
+    @classmethod
+    def no_repeats(cls, value):
+        if len({option.lower() for option in value}) != len(value):
+            raise ValueError("Each option can be listed only once.")
+        return value
     in_stock: bool = True
     active: bool = True
 
@@ -47,11 +59,13 @@ class ProductOut(Out):
     image: Optional[str]
     image_back: Optional[str]
     spin_images: list[str]
+    sizes: list[str]
+    colors: list[str]
     in_stock: bool
 
-    @field_validator("spin_images", mode="before")
+    @field_validator("spin_images", "sizes", "colors", mode="before")
     @classmethod
-    def no_spin_photos_yet(cls, value):
+    def empty_when_not_set(cls, value):
         return value or []
 
 
@@ -110,6 +124,8 @@ class EscalationStatusIn(BaseModel):
 class OrderItemIn(BaseModel):
     product_id: int
     quantity: int = Field(ge=1, le=20)
+    size: Optional[Option] = None
+    color: Optional[Option] = None
 
 
 class OrderIn(BaseModel):
@@ -128,6 +144,8 @@ class OrderItemOut(Out):
     name: str
     unit_price_kobo: int
     quantity: int
+    size: Optional[str]
+    color: Optional[str]
 
 
 class OrderOut(Out):

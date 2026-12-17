@@ -29,7 +29,7 @@ import Admin from "./Admin.jsx";
 import Checkout from "./Checkout.jsx";
 import Track from "./Track.jsx";
 import { Home, ProductView } from "./Storefront.jsx";
-import { api, chatSessionId, formatNaira } from "./api.js";
+import { api, cartKey, chatSessionId, formatNaira, optionsLabel } from "./api.js";
 import { answerCustomer } from "./chatEngine.js";
 import { knowledgeBase } from "./knowledgeBase.js";
 
@@ -570,7 +570,7 @@ export default function App() {
 }
 
 function Shop() {
-  // Cart: product id -> quantity, kept in this browser between visits.
+  // Cart: line key (see cartKey) -> quantity, kept in this browser between visits.
   const [cart, setCart] = useState(() => {
     try { return JSON.parse(localStorage.getItem("shemar_cart") || "{}") || {}; } catch { return {}; }
   });
@@ -578,10 +578,10 @@ function Shop() {
     try { localStorage.setItem("shemar_cart", JSON.stringify(cart)); } catch { /* The cart then lasts until the page is reloaded. */ }
   }, [cart]);
   const cartCount = Object.values(cart).reduce((sum, quantity) => sum + quantity, 0);
-  const setQuantity = (id, quantity) => setCart((current) => {
+  const setQuantity = (key, quantity) => setCart((current) => {
     const next = { ...current };
-    if (quantity > 0) next[id] = Math.min(quantity, 20);
-    else delete next[id];
+    if (quantity > 0) next[key] = Math.min(quantity, 20);
+    else delete next[key];
     return next;
   });
   // Paystack sends the customer back to the site with ?reference=... in the address.
@@ -609,6 +609,8 @@ function Shop() {
     price: formatNaira(row.price_kobo),
     image: productImages[row.image] || (/^(https:\/\/|\/)/.test(row.image || "") ? row.image : null),
     image_back: /^(https:\/\/|\/)/.test(row.image_back || "") ? row.image_back : null,
+    sizes: row.sizes || [],
+    colors: row.colors || [],
     spin_images: (row.spin_images || []).filter((src) => /^(https:\/\/|\/)/.test(src)),
   })))).catch(() => {});
   useEffect(() => { loadFaqs(); loadProducts(); }, []);
@@ -628,10 +630,12 @@ function Shop() {
     if (target) target.scrollIntoView();
     else window.scrollTo(0, 0);
   }, [page]);
-  const addToCart = (product, quantity = 1) => {
+  const addToCart = (product, quantity = 1, size = null, color = null) => {
     if (product.in_stock === false) return;
-    setQuantity(product.id, (cart[product.id] || 0) + quantity);
-    setCartNotice(`${product.name} added to cart`);
+    const key = cartKey(product.id, size, color);
+    setQuantity(key, (cart[key] || 0) + quantity);
+    const picked = optionsLabel(size, color);
+    setCartNotice(`${product.name}${picked ? ` (${picked})` : ""} added to cart`);
     window.setTimeout(() => setCartNotice(""), 2200);
   };
 

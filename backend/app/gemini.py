@@ -13,6 +13,7 @@ def answer(question: str, history: list, faqs: list, products: list) -> str:
     approved = "\n".join(f"{faq.intent}: {faq.answer}" for faq in faqs)
     catalogue = "\n".join(
         f"{p.name} — ₦{p.price_kobo // 100:,} ({p.category}){'' if p.in_stock else ' — out of stock'}"
+        f"{' — sizes: ' + ', '.join(p.sizes) if p.sizes else ''}{' — colours: ' + ', '.join(p.colors) if p.colors else ''}"
         for p in products
     )
     instructions = "\n\n".join([

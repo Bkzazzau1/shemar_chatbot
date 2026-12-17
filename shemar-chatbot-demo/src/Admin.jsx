@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, formatNaira, preparePhoto } from "./api.js";
+import { api, formatNaira, optionsLabel, preparePhoto } from "./api.js";
 
 const TOKEN_KEY = "shemar_admin_token";
 const input = "rounded-lg border border-white/20 bg-black p-2 text-sm text-white";
@@ -16,9 +16,11 @@ const VIEWS = {
 };
 const MIN_SPIN_PHOTOS = 4;
 const MAX_SPIN_PHOTOS = 72;
+// "S, M , L" -> ["S", "M", "L"], without blanks or repeats.
+const listOf = (text) => text.split(",").map((x) => x.trim()).filter((x, index, all) => x && all.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === index);
 const emptyFaq = { intent: "", keywords: "", answer: "" };
 const emptyZone = { name: "", fee: "" };
-const emptyProduct = { name: "", category: "", price: "", image: "", image_back: "", spin_images: [], in_stock: true, active: true };
+const emptyProduct = { name: "", category: "", price: "", image: "", image_back: "", spin_images: [], sizes: "", colors: "", in_stock: true, active: true };
 
 function Login({ onToken }) {
   const [form, setForm] = useState({ username: "", password: "" });
@@ -166,6 +168,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
       price_kobo: Math.round(naira * 100), image: productForm.image.trim() || null,
       image_back: productForm.image_back.trim() || null,
       spin_images: productForm.spin_images,
+      sizes: listOf(productForm.sizes), colors: listOf(productForm.colors),
       in_stock: productForm.in_stock, active: productForm.active,
       rating: shown?.find((p) => p.id === editing)?.rating ?? null,
     };
@@ -285,6 +288,13 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
           onChange={(e) => setProductForm((x) => ({ ...x, image: e.target.value }))} className={input} />
         <div className="flex flex-col gap-2"><button type="submit" className={goldButton}>{editing ? "Save changes" : "Add product"}</button>
           <button type="button" onClick={clearForms} className={plainButton}>Clear</button></div>
+        <div className="grid gap-3 md:col-span-5 md:grid-cols-2">
+          <input aria-label="Sizes" placeholder="Sizes, separated by commas (e.g. S, M, L, XL)" value={productForm.sizes}
+            onChange={(e) => setProductForm((x) => ({ ...x, sizes: e.target.value }))} className={input} />
+          <input aria-label="Colours" placeholder="Colours, separated by commas (e.g. Black, Wine, Gold)" value={productForm.colors}
+            onChange={(e) => setProductForm((x) => ({ ...x, colors: e.target.value }))} className={input} />
+          <p className="text-xs text-neutral-500 md:col-span-2">Customers must pick one of each before adding the piece to their cart. Leave a box empty if the piece has no sizes or comes in one colour.</p>
+        </div>
         {[["image", "front"], ["image_back", "back"]].map(([field, side]) => <div key={field} className="flex flex-wrap items-center gap-3 md:col-span-5">
           <label className={`${plainButton} cursor-pointer ${uploading ? "opacity-60" : ""}`}>
             {uploading ? "Uploading…" : `${productForm[field] ? "Replace" : "Upload"} ${side} photo`}
@@ -351,9 +361,12 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
             <h3 className="font-bold text-[#D4AF37]">{row.name}</h3>
             <p className="mt-1 text-xs text-neutral-400">{row.category} · {row.in_stock ? "In stock" : "Out of stock"} · {row.active ? "Shown in the shop" : "Hidden"}</p>
             <p className="mt-2">{formatNaira(row.price_kobo)}</p>
+            {(row.sizes?.length > 0 || row.colors?.length > 0) && <p className="mt-1 text-xs text-neutral-400">
+              {[row.sizes?.length > 0 && `Sizes: ${row.sizes.join(", ")}`, row.colors?.length > 0 && `Colours: ${row.colors.join(", ")}`].filter(Boolean).join(" · ")}
+            </p>}
             <button className="mt-3 text-[#D4AF37] underline" onClick={() => {
               setEditing(row.id); setError("");
-              setProductForm({ name: row.name, category: row.category, price: String(row.price_kobo / 100), image: row.image || "", image_back: row.image_back || "", spin_images: row.spin_images || [], in_stock: row.in_stock, active: row.active });
+              setProductForm({ name: row.name, category: row.category, price: String(row.price_kobo / 100), image: row.image || "", image_back: row.image_back || "", spin_images: row.spin_images || [], sizes: (row.sizes || []).join(", "), colors: (row.colors || []).join(", "), in_stock: row.in_stock, active: row.active });
             }}>Edit</button>
           </>}
           {view === "Delivery" && <>
@@ -380,7 +393,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
             </p>
             {row.note && <p className="mt-1 text-neutral-400">Note: {row.note}</p>}
             <ul className="mt-2 list-disc pl-5">
-              {row.items.map((item) => <li key={item.product_id}>{item.quantity} × {item.name} ({formatNaira(item.unit_price_kobo)} each)</li>)}
+              {row.items.map((item, index) => <li key={index}>{item.quantity} × {item.name}{(item.size || item.color) && ` · ${optionsLabel(item.size, item.color)}`} ({formatNaira(item.unit_price_kobo)} each)</li>)}
             </ul>
             <select value={row.status} aria-label="Order status" className="mt-3 rounded-lg border border-[#D4AF37]/30 bg-black p-2 text-[#D4AF37]"
               onChange={async (e) => { await run(() => api.setOrderStatus(token, row.id, e.target.value)); await load(); }}>

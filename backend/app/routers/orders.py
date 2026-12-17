@@ -26,24 +26,39 @@ def customer_order(db: Session, reference: str, email: str) -> Order:
     return order
 
 
+def chosen_option(product_name: str, kind: str, offered: list | None, chosen: str | None) -> str | None:
+    """The size or colour as the shop spells it. A product that offers none takes none."""
+    if not offered:
+        return None
+    for option in offered:
+        if chosen and option.lower() == chosen.lower():
+            return option
+    raise HTTPException(422, f"Choose a {kind} for {product_name}.")
+
+
 @router.post("/orders", response_model=schemas.OrderOut, status_code=201,
              dependencies=[Depends(limit("order", 10, 3600))])
 def create_order(body: schemas.OrderIn, background: BackgroundTasks, db: Session = Depends(get_db)):
-    quantities: dict[int, int] = {}
+    products = {p.id: p for p in db.scalars(
+        select(Product).where(Product.id.in_({item.product_id for item in body.items})))}
+    # One line per product, size and colour; the same choice sent twice is added up.
+    quantities: dict[tuple, int] = {}
     for item in body.items:
-        quantities[item.product_id] = quantities.get(item.product_id, 0) + item.quantity
-    products = {p.id: p for p in db.scalars(select(Product).where(Product.id.in_(quantities)))}
-    items = []
-    for product_id, quantity in quantities.items():
-        product = products.get(product_id)
+        product = products.get(item.product_id)
         if not product or not product.active:
             raise HTTPException(422, "One of the items is no longer sold.")
         if not product.in_stock:
             raise HTTPException(422, f"{product.name} is out of stock.")
-        if quantity > 20:
+        line = (product.id, chosen_option(product.name, "size", product.sizes, item.size),
+                chosen_option(product.name, "colour", product.colors, item.color))
+        quantities[line] = quantities.get(line, 0) + item.quantity
+    items = []
+    for (product_id, size, color), quantity in quantities.items():
+        product = products[product_id]
+        if sum(q for line, q in quantities.items() if line[0] == product_id) > 20:
             raise HTTPException(422, f"At most 20 of {product.name} per order.")
         # Prices always come from the database, never from the browser.
-        items.append(OrderItem(product_id=product.id, name=product.name,
+        items.append(OrderItem(product_id=product.id, name=product.name, size=size, color=color,
                                unit_price_kobo=product.price_kobo, quantity=quantity))
     zone = None
     if db.scalar(select(DeliveryZone.id).limit(1)) is not None:

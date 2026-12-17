@@ -45,7 +45,7 @@ def order_alert(order: dict, paid: bool = False) -> None:
     if not enabled():
         return
     items = "\n".join(
-        f"  {item['quantity']} x {item['name']} ({naira(item['unit_price_kobo'])} each)" for item in order["items"]
+        f"  {item['quantity']} x {item['name']}{item['options']} ({naira(item['unit_price_kobo'])} each)" for item in order["items"]
     )
     body = "\n".join([
         f"Payment received for order {order['reference']}." if paid else f"New order {order['reference']}.",
@@ -78,5 +78,8 @@ def order_details(order) -> dict:
         "reference": order.reference, "total_kobo": order.total_kobo,
         "delivery_zone": order.delivery_zone, "delivery_fee_kobo": order.delivery_fee_kobo, "customer_name": order.customer_name,
         "phone": order.phone, "email": order.email, "address": order.address, "note": order.note,
-        "items": [{"name": i.name, "quantity": i.quantity, "unit_price_kobo": i.unit_price_kobo} for i in order.items],
+        "items": [{"name": i.name, "quantity": i.quantity, "unit_price_kobo": i.unit_price_kobo,
+                   # " - Size M, Black" after the name when the customer picked any.
+                   "options": " - " + ", ".join(filter(None, [i.size and f"Size {i.size}", i.color])) if i.size or i.color else ""}
+                  for i in order.items],
     }

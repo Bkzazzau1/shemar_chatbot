@@ -1,7 +1,7 @@
 // "Track my order": the customer enters the order reference and the email used at checkout.
 import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
-import { api, formatNaira } from "./api.js";
+import { api, formatNaira, optionsLabel } from "./api.js";
 
 const input = "w-full rounded-lg border border-white/20 bg-black p-3 text-sm text-white outline-none placeholder:text-neutral-500 focus:border-[#D4AF37]";
 const goldButton = "rounded-full bg-[#D4AF37] px-6 py-3 text-sm font-semibold text-black transition hover:bg-[#F0D681] disabled:opacity-60";
@@ -119,8 +119,8 @@ export default function Track({ onTryChatbot }) {
         </div>}
 
         <ul className="mt-6 divide-y divide-white/10 border-t border-white/10 text-sm">
-          {order.items.map((item) => <li key={item.product_id} className="flex justify-between gap-4 py-3">
-            <span>{item.quantity} × {item.name}</span>
+          {order.items.map((item, index) => <li key={index} className="flex justify-between gap-4 py-3">
+            <span>{item.quantity} × {item.name}{(item.size || item.color) && <span className="text-neutral-400"> · {optionsLabel(item.size, item.color)}</span>}</span>
             <span className="text-neutral-300">{formatNaira(item.unit_price_kobo * item.quantity)}</span>
           </li>)}
         </ul>

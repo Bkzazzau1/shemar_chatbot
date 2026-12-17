@@ -251,10 +251,36 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot }) 
   const index = products.findIndex((p) => String(p.id) === String(productId));
   const product = products[index];
   const [quantity, setQuantity] = useState(1);
+  const [size, setSize] = useState(null);
+  const [color, setColor] = useState(null);
+  const [reminder, setReminder] = useState("");
   const previous = products[(index - 1 + products.length) % products.length];
   const next = products[(index + 1) % products.length];
 
-  useEffect(() => { setQuantity(1); window.scrollTo(0, 0); }, [productId]);
+  const sizes = product?.sizes || [];
+  const colors = product?.colors || [];
+  // A piece that comes in one size or one colour has it chosen already.
+  useEffect(() => {
+    setQuantity(1); setReminder("");
+    setSize(sizes.length === 1 ? sizes[0] : null);
+    setColor(colors.length === 1 ? colors[0] : null);
+    window.scrollTo(0, 0);
+  }, [productId, sizes.join("|"), colors.join("|")]);
+  const add = () => {
+    const missing = [sizes.length > 0 && !size && "size", colors.length > 0 && !color && "colour"].filter(Boolean);
+    if (missing.length) { setReminder(`Choose a ${missing.join(" and a ")} first.`); return; }
+    setReminder("");
+    onAddToCart(product, quantity, size, color);
+  };
+  const chooser = (label, options, chosen, choose) => options.length > 0 && <div className="mt-6">
+    <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">{label}{chosen && <span className="text-neutral-200"> · {chosen}</span>}</p>
+    <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={label}>
+      {options.map((option) => <button key={option} type="button" aria-pressed={chosen === option} onClick={() => { choose(option); setReminder(""); }}
+        className={`min-w-[44px] border px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.12em] transition ${chosen === option ? "border-[#D4AF37] bg-[#D4AF37] text-black" : "border-white/25 text-neutral-200 hover:border-[#D4AF37] hover:text-[#D4AF37]"}`}>
+        {option}
+      </button>)}
+    </div>
+  </div>;
   useEffect(() => {
     if (!product) return undefined;
     const onKey = (event) => {
@@ -307,13 +333,16 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot }) 
         <motion.div key={`buy-${product.id}`} className="order-3" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.15 }}>
           <p className="text-3xl font-semibold text-[#D4AF37]">{product.price}</p>
           {!product.image && <p className="mt-2 text-[11px] uppercase tracking-[0.2em] text-neutral-500">Photo coming soon</p>}
+          {chooser("Size", sizes, size, setSize)}
+          {chooser("Colour", colors, color, setColor)}
           <div className="mt-6 flex items-center gap-3">
             <span className="text-xs uppercase tracking-[0.2em] text-neutral-500">Quantity</span>
             <button type="button" aria-label="One less" disabled={quantity <= 1} onClick={() => setQuantity((q) => q - 1)} className="rounded-full border border-white/20 p-2 disabled:opacity-40"><Minus size={13} /></button>
             <span className="w-6 text-center text-sm" aria-live="polite">{quantity}</span>
             <button type="button" aria-label="One more" disabled={quantity >= 20} onClick={() => setQuantity((q) => q + 1)} className="rounded-full border border-white/20 p-2 disabled:opacity-40"><Plus size={13} /></button>
           </div>
-          <button type="button" disabled={soldOut} onClick={() => onAddToCart(product, quantity)}
+          {reminder && <p role="alert" className="mt-4 text-xs text-red-300">{reminder}</p>}
+          <button type="button" disabled={soldOut} onClick={add}
             className="mt-6 w-full bg-[#D4AF37] px-6 py-4 text-xs font-bold uppercase tracking-[0.22em] text-black transition hover:bg-[#F0D681] disabled:opacity-50">
             {soldOut ? "Out of stock" : "Add to cart"}
           </button>
