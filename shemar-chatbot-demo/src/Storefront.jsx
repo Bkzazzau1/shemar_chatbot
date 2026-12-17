@@ -222,42 +222,27 @@ export function Home({ products, onTryChatbot }) {
   const slide = (direction) => scroller.current?.scrollBy({ left: direction * scroller.current.clientWidth * 0.7, behavior: "smooth" });
 
   return <>
-    <section id="home" className="shemar-hero px-5 text-center">
-      <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-[#D4AF37]">Shemar Collection</p>
-        <h2 className="shemar-display mx-auto mt-6 max-w-4xl text-5xl font-medium leading-[1.05] text-[#FBF5E9] sm:text-7xl lg:text-8xl">
-          A little luxury.<br /><span className="text-[#D4AF37]">Every day.</span>
-        </h2>
-        <p className="mx-auto mt-6 max-w-md text-sm leading-7 text-neutral-400">
-          A thoughtfully curated collection of women's fashion.
-        </p>
-        <div className="mt-9 flex flex-wrap items-center justify-center gap-6 text-xs font-semibold uppercase tracking-[0.2em]">
-          <a href="#products" className="border-b border-[#D4AF37] pb-1 text-[#D4AF37] transition hover:text-[#F0D681]">View the collection</a>
-          <button type="button" onClick={onTryChatbot} className="border-b border-transparent pb-1 uppercase tracking-[0.2em] text-neutral-300 transition hover:border-neutral-300">Chat with us</button>
-        </div>
-      </motion.div>
-    </section>
-
-    <section id="products" className="pb-24 pt-4">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-5 px-5 sm:px-8">
+    <span id="home" />
+    <section id="products" className="pb-12 pt-5 sm:pb-24 sm:pt-8">
+      <div className="mx-auto flex max-w-7xl items-end justify-between gap-4 px-5 sm:px-8">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-[#D4AF37]">The Collection</p>
-          <p className="mt-2 text-xs text-neutral-500">{shown.length} {shown.length === 1 ? "piece" : "pieces"} · Select a piece to view it</p>
+          <p className="mt-1.5 text-xs text-neutral-500 sm:mt-2">{shown.length} {shown.length === 1 ? "piece" : "pieces"}<span className="hidden sm:inline"> · Select a piece to view it</span><span className="sm:hidden"> · Swipe to browse</span></p>
         </div>
         <label className="flex items-center gap-2 border-b border-white/20 pb-1.5 text-neutral-400 focus-within:border-[#D4AF37]">
           <Search size={14} />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-label="Search products"
-            className="w-36 bg-transparent text-xs text-white outline-none placeholder:text-neutral-500" />
+            className="w-24 bg-transparent text-xs text-white outline-none placeholder:text-neutral-500 sm:w-36" />
         </label>
       </div>
-      <div className="shemar-filters mx-auto mt-6 flex max-w-7xl gap-6 overflow-x-auto px-5 pb-2 sm:px-8">
+      <div className="shemar-filters mx-auto mt-4 flex max-w-7xl gap-6 overflow-x-auto px-5 pb-2 sm:mt-6 sm:px-8">
         {categories.map((name) => <button key={name} type="button" onClick={() => setCategory(name)} aria-pressed={category === name}
           className={`shrink-0 border-b pb-1 text-[11px] font-semibold uppercase tracking-[0.18em] transition ${category === name ? "border-[#D4AF37] text-[#D4AF37]" : "border-transparent text-neutral-500 hover:text-neutral-200"}`}>
           {name === "All" ? "All pieces" : name}
         </button>)}
       </div>
 
-      <div className="relative mt-12">
+      <div className="relative mt-5 sm:mt-12">
         <div ref={scroller} className="shemar-rail-scroller">
           <div className="shemar-rail-track">
             <span className="shemar-rail-bar" aria-hidden="true" />
@@ -273,6 +258,22 @@ export function Home({ products, onTryChatbot }) {
         </>}
         {!shown.length && <p className="mt-10 text-center text-sm text-neutral-500">No pieces match. Try another search or category.</p>}
       </div>
+    </section>
+
+    <section className="shemar-hero border-t border-white/10 px-5 text-center">
+      <motion.div initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-[#D4AF37]">Shemar Collection</p>
+        <h2 className="shemar-display mx-auto mt-5 max-w-4xl text-4xl font-medium leading-[1.05] text-[#FBF5E9] sm:text-6xl lg:text-7xl">
+          A little luxury.<br /><span className="text-[#D4AF37]">Every day.</span>
+        </h2>
+        <p className="mx-auto mt-6 max-w-md text-sm leading-7 text-neutral-400">
+          A thoughtfully curated collection of women's fashion.
+        </p>
+        <div className="mt-9 flex flex-wrap items-center justify-center gap-6 text-xs font-semibold uppercase tracking-[0.2em]">
+          <button type="button" onClick={onTryChatbot} className="border-b border-[#D4AF37] pb-1 uppercase tracking-[0.2em] text-[#D4AF37] transition hover:text-[#F0D681]">Chat with us</button>
+          <a href="#track" className="border-b border-transparent pb-1 text-neutral-300 transition hover:border-neutral-300">Track an order</a>
+        </div>
+      </motion.div>
     </section>
 
     <section className="border-t border-white/10 px-5 py-14 sm:px-8">
@@ -371,7 +372,11 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot, on
   // Every photo of the piece, to lay side by side under it.
   const photos = [[product.image, "Front"], [product.image_back, "Back"], ...(product.gallery || []).map((src, n) => [src, `View ${n + 1}`])].filter(([src]) => src);
   const others = products.filter((p) => p.id !== product.id);
-  const suggestions = [...others.filter((p) => p.category === product.category), ...others.filter((p) => p.category !== product.category)].slice(0, 4);
+  // Related pieces: the same category first, then the nearest in price, with sold-out pieces last.
+  const sameKind = others.some((p) => p.category === product.category);
+  const near = (p) => Math.abs((p.price_kobo || 0) - (product.price_kobo || 0));
+  const related = [...others].sort((x, y) =>
+    (isSoldOut(x) - isSoldOut(y)) || ((y.category === product.category) - (x.category === product.category)) || (near(x) - near(y))).slice(0, 6);
 
   return <>
     <section className="relative px-5 pb-16 pt-8 sm:px-8">
@@ -446,13 +451,20 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot, on
       </>}
     </div>}
 
-    <Reviews product={product} onChanged={onReviewed} />
-
-    {suggestions.length > 0 && <section className="border-t border-white/10 px-5 py-14 sm:px-8">
-      <p className="mx-auto max-w-6xl text-[11px] font-semibold uppercase tracking-[0.35em] text-[#D4AF37]">You may also like</p>
-      <div className="mx-auto mt-8 grid max-w-6xl grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4">
-        {suggestions.map((item) => <Hung key={item.id} product={item} hook={false} />)}
+    {related.length > 0 && <section id="related" className="border-t border-white/10 py-14" aria-label="Related pieces">
+      <div className="mx-auto flex max-w-6xl items-end justify-between gap-4 px-5 sm:px-8">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-[#D4AF37]">{sameKind ? "Related pieces" : "You may also like"}</p>
+          <p className="mt-2 text-xs text-neutral-500">{sameKind ? `More from ${product.category}, and pieces that go with it` : "Other pieces from the collection"}</p>
+        </div>
+        <a href="#products" className="shrink-0 border-b border-[#D4AF37] pb-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">View all</a>
+      </div>
+      <div className="shemar-related mx-auto mt-8 max-w-6xl px-5 sm:px-8">
+        {related.map((item) => <div key={item.id} className="shemar-related-slot"><Hung product={item} hook={false} /></div>)}
       </div>
     </section>}
+
+    <Reviews product={product} onChanged={onReviewed} />
+
   </>;
 }

@@ -106,7 +106,8 @@ a, button, input, textarea, select { -webkit-tap-highlight-color: transparent; }
 
 /* Storefront: the rail and the pieces hanging on it */
 .shemar-hero {
-  min-height: min(62vh, 600px);
+  padding-top: clamp(56px, 9vw, 110px);
+  padding-bottom: clamp(56px, 9vw, 110px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -318,3 +319,30 @@ a, button, input, textarea, select { -webkit-tap-highlight-color: transparent; }
 .shemar-heart:hover { background: rgba(212,175,55,.18); }
 .shemar-heart:active { transform: scale(.9); }
 .shemar-heart-corner { position: absolute; top: 6px; right: 6px; z-index: 3; }
+
+/* Related pieces on a product page: a row of six on wide screens, a swipeable row on phones. */
+.shemar-related { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
+.shemar-related .shemar-piece { height: clamp(170px, 17vw, 250px); }
+@media (max-width: 1023px) {
+  .shemar-related {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    padding-bottom: 8px;
+  }
+  .shemar-related::-webkit-scrollbar { display: none; }
+  .shemar-related-slot { flex: none; width: clamp(150px, 42vw, 220px); scroll-snap-align: start; }
+  .shemar-related .shemar-piece { height: clamp(210px, 56vw, 300px); }
+}
+
+/* Phones: the rail is the first thing on the page, one piece filling most of the screen
+   with the next ones peeking in from the sides. */
+@media (max-width: 640px) {
+  .shemar-rail-track { justify-content: flex-start; gap: 3vw; padding: 0 15vw; }
+  .shemar-rail-slot { width: 70vw; }
+  .shemar-rail-slot .shemar-piece { height: min(100vw, 54dvh); }
+  .shemar-rail-scroller { scroll-snap-type: x mandatory; padding-bottom: 12px; }
+}
+/* The phone's bottom bar: shop, wishlist, chat, cart and account under the thumb. */
+.shemar-tabbar { padding-bottom: env(safe-area-inset-bottom, 0px); }

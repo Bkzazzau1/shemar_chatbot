@@ -15,6 +15,7 @@ import {
     ShieldCheck,
     ShoppingCart,
     ShoppingBag,
+    Store,
     Sparkles,
     Star,
     Truck,
@@ -129,9 +130,9 @@ function Header({ cartCount, wishCount, customer, page, onTryChatbot }) {
 
   return (
     <header className="shemar-header sticky top-0 z-40 border-b border-[#D4AF37]/20 bg-black/90 text-white backdrop-blur-xl">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37] shadow-lg shadow-[#D4AF37]/10">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6 md:py-3.5">
+        <a href="#home" className="flex min-w-0 flex-1 items-center gap-3 md:flex-none" aria-label="Shemar Collection, home">
+          <div className="flex h-11 w-11 shrink-0 md:h-12 md:w-12 items-center justify-center rounded-2xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37] shadow-lg shadow-[#D4AF37]/10">
             <Crown size={23} />
           </div>
 
@@ -143,7 +144,7 @@ function Header({ cartCount, wishCount, customer, page, onTryChatbot }) {
               Premium fashion • Thoughtful service
             </p>
           </div>
-        </div>
+        </a>
 
         <nav className="hidden items-center gap-8 text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-300 md:flex">
           <a href="#home" className="hover:text-[#D4AF37]">
@@ -160,7 +161,8 @@ function Header({ cartCount, wishCount, customer, page, onTryChatbot }) {
           </a>
         </nav>
 
-        <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
+        {/* Phones have these in the bar at the bottom of the screen instead. */}
+        <div className="hidden shrink-0 items-center gap-2 md:flex">
         <a href="#wishlist" aria-label={`Wishlist, ${wishCount} ${wishCount === 1 ? "piece" : "pieces"}`}
           className={`relative flex shrink-0 items-center rounded-full border border-[#D4AF37]/40 p-2.5 text-[#D4AF37] transition hover:bg-[#D4AF37]/10 ${page === "wishlist" ? "bg-[#D4AF37]/15" : ""}`}>
           <Heart size={17} className={wishCount > 0 ? "fill-[#D4AF37]" : ""} />
@@ -192,15 +194,25 @@ function Header({ cartCount, wishCount, customer, page, onTryChatbot }) {
             <a href="#home" onClick={() => setOpen(false)}>Home</a>
             <a href="#products" onClick={() => setOpen(false)}>Collection</a>
             <button type="button" className="text-left" onClick={() => { setOpen(false); onTryChatbot(); }}>Support</button>
-            <a href="#account" onClick={() => setOpen(false)}>{customer ? "My account" : "Sign in"}</a>
-            <a href="#wishlist" onClick={() => setOpen(false)}>Wishlist</a>
-            <a href="#checkout" onClick={() => setOpen(false)}>Cart</a>
             <a href="#track" onClick={() => setOpen(false)}>Track order</a>
           </div>
         </div>
       )}
     </header>
   );
+}
+
+// Phones: the things a shopper reaches for most, fixed at the bottom of the screen.
+function TabBar({ cartCount, wishCount, customer, page, onTryChatbot }) {
+  const tab = (active) => `relative flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${active ? "text-[#D4AF37]" : "text-neutral-400"}`;
+  const badge = (count) => count > 0 && <span className="absolute left-1/2 top-1 ml-2 rounded-full bg-[#D4AF37] px-1.5 text-[10px] font-bold leading-4 text-black">{count}</span>;
+  return <nav aria-label="Shop" className="shemar-tabbar fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[#D4AF37]/25 bg-black/95 backdrop-blur-xl md:hidden">
+    <a href="#products" className={tab(page === "store" || page === "product")} aria-current={page === "store" ? "page" : undefined}><Store size={20} />Shop</a>
+    <a href="#wishlist" className={tab(page === "wishlist")} aria-label={`Wishlist, ${wishCount} ${wishCount === 1 ? "piece" : "pieces"}`}><Heart size={20} className={wishCount > 0 ? "fill-[#D4AF37] text-[#D4AF37]" : ""} />{badge(wishCount)}Wishlist</a>
+    <button type="button" onClick={onTryChatbot} className={tab(false)}><MessageCircle size={20} />Chat</button>
+    <a href="#checkout" className={tab(page === "checkout")} aria-label={`Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}><ShoppingBag size={20} />{badge(cartCount)}Cart</a>
+    <a href="#account" className={tab(page === "account")} aria-label={customer ? `Your account, signed in as ${customer.name}` : "Sign in or create an account"}><UserRound size={20} />{customer ? "Account" : "Sign in"}</a>
+  </nav>;
 }
 
 const productImages = { dress: dressImage, handbag: handbagImage, heels: heelsImage };
@@ -543,7 +555,7 @@ function ChatbotWidget({ open, setOpen, faqs, products }) {
       {!open && (
         <Button
           onClick={() => setOpen(true)}
-          className="shemar-chat-launch flex h-14 items-center gap-2 rounded-full border border-[#F5DA81]/40 bg-[#D4AF37] px-5 text-sm font-semibold text-black shadow-[0_10px_35px_rgba(212,175,55,.25)] transition hover:-translate-y-1 hover:bg-[#F1D780]"
+          className="shemar-chat-launch hidden h-14 items-center md:flex gap-2 rounded-full border border-[#F5DA81]/40 bg-[#D4AF37] px-5 text-sm font-semibold text-black shadow-[0_10px_35px_rgba(212,175,55,.25)] transition hover:-translate-y-1 hover:bg-[#F1D780]"
         >
           <MessageCircle size={20} /> Chat with us
         </Button>
@@ -721,7 +733,7 @@ function Shop() {
   return (
     <AccountContext.Provider value={account}>
     <WishContext.Provider value={wish}>
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-black pb-[68px] text-white md:pb-0">
       <Header cartCount={cartCount} wishCount={wishCount} customer={customer} page={page} onTryChatbot={() => setChatOpen(true)} />
       {page === "admin" ? (
         <Admin onFaqsChanged={loadFaqs} onProductsChanged={loadProducts} />
@@ -763,6 +775,7 @@ function Shop() {
         </motion.div>
       )}
       <ChatbotWidget open={chatOpen} setOpen={setChatOpen} faqs={faqs} products={products} />
+      {page !== "admin" && !chatOpen && <TabBar cartCount={cartCount} wishCount={wishCount} customer={customer} page={page} onTryChatbot={() => setChatOpen(true)} />}
     </div>
     </WishContext.Provider>
     </AccountContext.Provider>
