@@ -204,3 +204,10 @@ class Payment(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     paid_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     order: Mapped[Order] = relationship(back_populates="payments")
+
+
+class Setting(Base):
+    """One shop-wide value the owner sets in the console, such as the WhatsApp number."""
+    __tablename__ = "settings"
+    key: Mapped[str] = mapped_column(String(40), primary_key=True)
+    value: Mapped[str] = mapped_column(Text, default="")

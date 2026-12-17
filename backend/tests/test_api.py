@@ -480,7 +480,7 @@ def charge(reference, amount, status="success", currency="NGN"):
 
 
 def test_config_reports_whether_payment_is_on(client):
-    assert client.get("/config").json() == {"payments": False, "password_reset": False}
+    assert client.get("/config").json() == {"payments": False, "password_reset": False, "whatsapp": ""}
     get_settings().paystack_secret_key = "sk_test_secret"
     assert client.get("/config").json()["payments"] is True
 
@@ -699,3 +699,18 @@ def test_existing_orders_table_gains_the_delivery_columns(client):
     names = {column["name"] for column in inspect(engine).get_columns("orders")}
     assert {"delivery_zone", "delivery_fee_kobo"} <= names
     assert order(client).status_code == 201
+
+
+def test_whatsapp_number_is_set_by_the_admin_only(client, admin):
+    assert client.put("/admin/whatsapp", json={"number": "+234 801 234 5678"}).status_code == 401
+    saved = client.put("/admin/whatsapp", json={"number": "+234 801 234 5678"}, headers=admin)
+    assert saved.status_code == 200 and saved.json() == {"whatsapp": "2348012345678"}
+    assert client.get("/config").json()["whatsapp"] == "2348012345678"
+    # A number written the local way gets Nigeria's country code.
+    assert client.put("/admin/whatsapp", json={"number": "0803-555 0000"}, headers=admin).json() == {"whatsapp": "2348035550000"}
+    for bad in ("12345", "call me", "+234 801 234 5678 ext 2", "0000000000000"):
+        assert client.put("/admin/whatsapp", json={"number": bad}, headers=admin).status_code == 422
+    assert client.get("/config").json()["whatsapp"] == "2348035550000"
+    # A blank number turns the button off.
+    assert client.put("/admin/whatsapp", json={"number": "  "}, headers=admin).json() == {"whatsapp": ""}
+    assert client.get("/config").json()["whatsapp"] == ""

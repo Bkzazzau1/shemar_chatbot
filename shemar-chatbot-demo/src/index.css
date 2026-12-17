@@ -350,3 +350,6 @@ a, button, input, textarea, select { -webkit-tap-highlight-color: transparent; }
 /* The search box: no browser-drawn clear button (the shop has its own). */
 .shemar-search::-webkit-search-cancel-button { display: none; }
 .shemar-search { appearance: none; -webkit-appearance: none; }
+
+/* The logo is gold on black; lighten lets its black edge vanish into whatever is behind it. */
+.shemar-logo { mix-blend-mode: lighten; object-fit: contain; }

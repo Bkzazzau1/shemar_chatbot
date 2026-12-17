@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from .. import gemini, mailer, paystack, schemas
 from ..db import get_db
-from ..models import Conversation, DeliveryZone, Escalation, Faq, Feedback, Product
+from ..models import Conversation, DeliveryZone, Escalation, Faq, Feedback, Product, Setting
 from ..security import limit
 
 router = APIRouter()
@@ -22,10 +22,16 @@ def visible_products(db: Session) -> list[Product]:
     return list(db.scalars(select(Product).where(Product.active).order_by(Product.position, Product.id)))
 
 
+def whatsapp_number(db: Session) -> str:
+    """The shop's WhatsApp number as digits, or "" when the owner has not set one."""
+    row = db.get(Setting, "whatsapp")
+    return row.value if row else ""
+
+
 @router.get("/config")
-def config():
-    """What the site needs to know before it shows the checkout."""
-    return {"payments": paystack.enabled(), "password_reset": mailer.can_send()}
+def config(db: Session = Depends(get_db)):
+    """What the site needs to know before it shows the checkout and the WhatsApp button."""
+    return {"payments": paystack.enabled(), "password_reset": mailer.can_send(), "whatsapp": whatsapp_number(db)}
 
 
 @router.get("/faqs", response_model=list[schemas.FaqOut])

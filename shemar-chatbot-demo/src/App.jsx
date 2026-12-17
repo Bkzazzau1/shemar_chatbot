@@ -132,9 +132,7 @@ function Header({ cartCount, wishCount, customer, page, onTryChatbot }) {
     <header className="shemar-header sticky top-0 z-40 border-b border-[#D4AF37]/20 bg-black/90 text-white backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6 md:py-3.5">
         <a href="#home" className="flex min-w-0 flex-1 items-center gap-3 md:flex-none" aria-label="Shemar Collection, home">
-          <div className="flex h-11 w-11 shrink-0 md:h-12 md:w-12 items-center justify-center rounded-2xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37] shadow-lg shadow-[#D4AF37]/10">
-            <Crown size={23} />
-          </div>
+          <img src="/logo-mark.png" alt="" width="48" height="48" className="shemar-logo h-11 w-11 shrink-0 md:h-12 md:w-12" />
 
           <div className="min-w-0">
             <h1 className="truncate text-xl font-black tracking-tight text-white">
@@ -576,9 +574,7 @@ function ConsoleApp() {
       <header className="shemar-header border-b border-[#D4AF37]/20">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[#D4AF37]">
-              <Crown size={23} />
-            </div>
+            <img src="/logo-mark.png" alt="" width="48" height="48" className="shemar-logo h-12 w-12 shrink-0" />
             <div className="min-w-0">
               <h1 className="truncate text-xl font-black tracking-tight text-white">Shemar Collection</h1>
               <p className="truncate text-xs text-[#D4AF37]">Admin console</p>
@@ -686,7 +682,9 @@ function Shop() {
     colors: row.colors || [],
     spin_images: (row.spin_images || []).filter((src) => /^(https:\/\/|\/)/.test(src)),
   })))).catch(() => {});
-  useEffect(() => { loadFaqs(); loadProducts(); }, []);
+  // The shop's WhatsApp number, set in the console; "" hides the WhatsApp button.
+  const [whatsapp, setWhatsapp] = useState("");
+  useEffect(() => { loadFaqs(); loadProducts(); api.config().then((value) => setWhatsapp(value.whatsapp || "")).catch(() => {}); }, []);
   const [page, setPage] = useState(() => (paymentReference ? "checkout" : pageFromAddress()));
   useEffect(() => {
     const onHashChange = () => {
@@ -753,7 +751,7 @@ function Shop() {
           }} />
       ) : (
         page === "product" ? (
-          <ProductView products={products} productId={productId} onAddToCart={addToCart} onTryChatbot={() => setChatOpen(true)} onReviewed={loadProducts} />
+          <ProductView products={products} productId={productId} onAddToCart={addToCart} onTryChatbot={() => setChatOpen(true)} onReviewed={loadProducts} whatsapp={whatsapp} />
         ) : (
           <Home products={products} onTryChatbot={() => setChatOpen(true)} />
         )

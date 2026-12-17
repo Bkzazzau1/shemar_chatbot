@@ -119,6 +119,7 @@ export const api = {
   saveDiscount: (token, id, body) =>
     request(id ? `/admin/discounts/${id}` : "/admin/discounts", { method: id ? "PUT" : "POST", token, body }),
   deleteDiscount: (token, id) => request(`/admin/discounts/${id}`, { method: "DELETE", token }),
+  setWhatsApp: (token, number) => request("/admin/whatsapp", { method: "PUT", token, body: { number } }),
   uploadPhoto: (token, file) => request("/admin/uploads", { method: "POST", token, file }),
   setOrderStatus: (token, id, status) =>
     request(`/admin/orders/${id}`, { method: "PATCH", token, body: { status } }),
@@ -140,3 +141,6 @@ export async function preparePhoto(file) {
     || await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
   return { blob, cutout };
 }
+
+// A link that opens a WhatsApp chat with the shop, with the message already typed.
+export const whatsappLink = (number, text) => `https://wa.me/${number}?text=${encodeURIComponent(text)}`;

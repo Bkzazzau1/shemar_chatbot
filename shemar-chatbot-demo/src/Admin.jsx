@@ -80,6 +80,29 @@ function PasswordForm({ token, onDone }) {
   </form>;
 }
 
+// The number behind the "Order on WhatsApp" button on every product page.
+function WhatsAppForm({ token, onDone }) {
+  const [number, setNumber] = useState("");
+  const [message, setMessage] = useState("");
+  useEffect(() => { api.config().then((value) => setNumber(value.whatsapp ? `+${value.whatsapp}` : "")).catch(() => {}); }, []);
+  const submit = async (event) => {
+    event.preventDefault();
+    try {
+      const saved = await api.setWhatsApp(token, number);
+      onDone(saved.whatsapp ? `WhatsApp number saved: +${saved.whatsapp}. Product pages now show the Order on WhatsApp button.` : "WhatsApp number removed. The Order on WhatsApp button is hidden.");
+    } catch (e) {
+      setMessage(e.status === 422 ? "Enter the full number with its country code, for example +234 801 234 5678." : e.status ? e.message : "Could not reach the server.");
+    }
+  };
+  return <form onSubmit={submit} className="mt-5 grid max-w-xl gap-3 rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-4 sm:grid-cols-[1fr_auto]">
+    <p className="text-xs leading-5 text-neutral-400 sm:col-span-2">Customers who press “Order on WhatsApp” on a product page are sent to a chat with this number. Leave it empty to hide the button.</p>
+    <input className={input} type="tel" placeholder="+234 801 234 5678" aria-label="WhatsApp number" autoComplete="off" maxLength={40}
+      value={number} onChange={(e) => { setNumber(e.target.value); setMessage(""); }} />
+    <button type="submit" className={goldButton}>Save number</button>
+    {message && <p className="text-xs text-red-300 sm:col-span-2" role="alert">{message}</p>}
+  </form>;
+}
+
 export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#home" }) {
   const [token, setToken] = useState(() => {
     try { return sessionStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; }
@@ -95,6 +118,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
   const [zoneForm, setZoneForm] = useState(emptyZone);
   const [discountForm, setDiscountForm] = useState(emptyDiscount);
   const [showPassword, setShowPassword] = useState(false);
+  const [showWhatsApp, setShowWhatsApp] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [spinProgress, setSpinProgress] = useState("");
 
@@ -320,10 +344,13 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
           className={view === name ? "rounded-xl bg-[#D4AF37] px-4 py-2 text-sm font-semibold text-black" : "rounded-xl border border-[#D4AF37]/30 px-4 py-2 text-sm"}>
           {name}</button>)}
         <button className="ml-auto rounded-xl border border-white/30 px-4 py-2 text-sm"
-          onClick={() => { setShowPassword((v) => !v); setNotice(""); }}>Change password</button>
+          onClick={() => { setShowWhatsApp((v) => !v); setShowPassword(false); setNotice(""); }}>WhatsApp number</button>
+        <button className="rounded-xl border border-white/30 px-4 py-2 text-sm"
+          onClick={() => { setShowPassword((v) => !v); setShowWhatsApp(false); setNotice(""); }}>Change password</button>
         <button className="rounded-xl border border-white/30 px-4 py-2 text-sm" onClick={() => saveToken("")}>Sign out</button>
       </div>
       {showPassword && <PasswordForm token={token} onDone={() => { setShowPassword(false); setNotice("Password changed."); }} />}
+      {showWhatsApp && <WhatsAppForm token={token} onDone={(text) => { setShowWhatsApp(false); setNotice(text); }} />}
       {notice && <p className="mt-4 text-sm text-[#D4AF37]" role="status">{notice}</p>}
       {error && <p className="mt-4 text-sm text-red-300" role="alert">{error}</p>}
 

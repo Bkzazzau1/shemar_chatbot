@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import gemini, mailer, paystack, schemas
 from ..config import get_settings
 from ..db import get_db
-from ..models import AdminUser, Conversation, Customer, DeliveryZone, DiscountCode, Escalation, Faq, Feedback, Order, Product, Review
+from ..models import AdminUser, Conversation, Customer, DeliveryZone, DiscountCode, Escalation, Faq, Feedback, Order, Product, Review, Setting
 from .orders import move_stock
 from .reviews import refresh_rating
 from ..security import hash_password, limiter, make_token, require_admin, verify_password
@@ -210,6 +210,19 @@ def delete_delivery_zone(zone_id: int, db: Session = Depends(get_db)):
         raise HTTPException(404, "Delivery area not found.")
     db.delete(row)
     db.commit()
+
+
+# The WhatsApp number behind the "Order on WhatsApp" button
+
+@secured.put("/whatsapp", response_model=schemas.WhatsAppOut)
+def set_whatsapp(body: schemas.WhatsAppIn, db: Session = Depends(get_db)):
+    row = db.get(Setting, "whatsapp")
+    if row:
+        row.value = body.number
+    else:
+        db.add(Setting(key="whatsapp", value=body.number))
+    db.commit()
+    return {"whatsapp": body.number}
 
 
 # Discount codes

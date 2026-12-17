@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 from typing import Annotated, Literal, Optional
 
@@ -365,3 +366,27 @@ class PasswordIn(BaseModel):
 class TokenOut(BaseModel):
     token: str
     username: str
+
+
+class WhatsAppIn(BaseModel):
+    """The shop's WhatsApp number, stored as digits with the country code. Blank turns the button off."""
+    number: str = Field(max_length=40)
+
+    @field_validator("number")
+    @classmethod
+    def clean_number(cls, value: str) -> str:
+        text = value.strip()
+        if not text:
+            return ""
+        if re.search(r"[^0-9+() \-.]", text):
+            raise ValueError("Enter the phone number only, for example +234 801 234 5678.")
+        digits = re.sub(r"[^0-9]", "", text)
+        if len(digits) == 11 and digits.startswith("0"):  # A Nigerian number written the local way.
+            digits = "234" + digits[1:]
+        if not 10 <= len(digits) <= 15 or digits.startswith("0"):
+            raise ValueError("Enter the full number with its country code, for example +234 801 234 5678.")
+        return digits
+
+
+class WhatsAppOut(BaseModel):
+    whatsapp: str
