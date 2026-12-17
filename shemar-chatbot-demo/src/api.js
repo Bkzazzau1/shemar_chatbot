@@ -81,6 +81,7 @@ export const api = {
   config: () => request("/config"),
   deliveryZones: () => request("/delivery-zones"),
   // token: the signed-in customer's, so the order shows in their account. Optional.
+  checkDiscount: (code, subtotal_kobo) => request("/discounts/check", { method: "POST", body: { code, subtotal_kobo } }),
   createOrder: (body, token) => request("/orders", { method: "POST", body, token }),
 
   register: (body) => request("/account/register", { method: "POST", body }),
@@ -115,6 +116,9 @@ export const api = {
   saveDeliveryZone: (token, id, body) =>
     request(id ? `/admin/delivery-zones/${id}` : "/admin/delivery-zones", { method: id ? "PUT" : "POST", token, body }),
   deleteDeliveryZone: (token, id) => request(`/admin/delivery-zones/${id}`, { method: "DELETE", token }),
+  saveDiscount: (token, id, body) =>
+    request(id ? `/admin/discounts/${id}` : "/admin/discounts", { method: id ? "PUT" : "POST", token, body }),
+  deleteDiscount: (token, id) => request(`/admin/discounts/${id}`, { method: "DELETE", token }),
   uploadPhoto: (token, file) => request("/admin/uploads", { method: "POST", token, file }),
   setOrderStatus: (token, id, status) =>
     request(`/admin/orders/${id}`, { method: "PATCH", token, body: { status } }),

@@ -129,8 +129,9 @@ export default function Track({ onTryChatbot }) {
           </li>)}
         </ul>
         <div className="space-y-2 border-t border-[#D4AF37]/20 pt-4 text-sm text-neutral-300">
+          {(order.delivery_zone || order.discount_kobo > 0) && <div className="flex justify-between"><span>Items</span><span>{formatNaira(subtotal)}</span></div>}
+          {order.discount_kobo > 0 && <div className="flex justify-between text-[#F0D681]"><span>Discount ({order.discount_code})</span><span>−{formatNaira(order.discount_kobo)}</span></div>}
           {order.delivery_zone && <>
-            <div className="flex justify-between"><span>Items</span><span>{formatNaira(subtotal)}</span></div>
             <div className="flex justify-between"><span>Delivery to {order.delivery_zone}</span><span>{order.delivery_fee_kobo ? formatNaira(order.delivery_fee_kobo) : "Free"}</span></div>
           </>}
           <div className="flex items-center justify-between">

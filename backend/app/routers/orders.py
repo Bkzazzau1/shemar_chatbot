@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 from .. import mailer, paystack, schemas
 from ..db import get_db
 from ..models import DeliveryZone, Order, OrderItem, Payment, Product
-from ..models import Customer
+from ..models import Customer, DiscountCode
+from .discounts import usable_code
 from ..security import current_customer, limit
 
 router = APIRouter()
@@ -38,7 +39,11 @@ def chosen_option(product_name: str, kind: str, offered: list | None, chosen: st
 
 
 def move_stock(db: Session, order: Order, back: bool) -> None:
-    """Returns an order's pieces to stock (it was cancelled) or takes them out again."""
+    """Returns an order's pieces to stock (it was cancelled) or takes them out again.
+    The use of its discount code is given back or counted again in the same way."""
+    code = order.discount_code and db.scalar(select(DiscountCode).where(DiscountCode.code == order.discount_code))
+    if code:
+        code.used = max(0, code.used + (-1 if back else 1))
     for item in order.items:
         product = db.get(Product, item.product_id)
         key = Product.stock_key(item.size, item.color)
@@ -88,13 +93,20 @@ def create_order(body: schemas.OrderIn, background: BackgroundTasks, db: Session
         if not zone:
             raise HTTPException(422, "Choose your delivery area.")
     fee = zone.fee_kobo if zone else 0
+    subtotal = sum(item.unit_price_kobo * item.quantity for item in items)
+    code, discount = None, 0
+    if body.discount_code:
+        # Locked while it is counted, so a code with one use left cannot be used twice at once.
+        code, discount = usable_code(db, body.discount_code, subtotal, lock=True)
+        code.used += 1
     order = Order(
         reference="SHM-" + "".join(secrets.choice(ALPHABET) for _ in range(8)),
         customer_id=customer.id if customer else None,
         customer_name=body.customer_name, email=str(body.email), phone=body.phone,
         address=body.address, note=body.note, items=items,
         delivery_zone=zone.name if zone else None, delivery_fee_kobo=fee,
-        total_kobo=sum(item.unit_price_kobo * item.quantity for item in items) + fee,
+        discount_code=code.code if code else None, discount_kobo=discount,
+        total_kobo=subtotal - discount + fee,
     )
     db.add(order)
     db.commit()

@@ -70,6 +70,8 @@ def order_alert(order: dict, paid: bool = False) -> None:
         f"Total: {naira(order['total_kobo'])}" + (" (paid online)" if paid else " (not paid yet)"),
         (f"Delivery: {order['delivery_zone']}, {naira(order['delivery_fee_kobo'])} (included in the total)"
          if order["delivery_zone"] else "Delivery: not included in the total"),
+        *([f"Discount: code {order['discount_code']}, {naira(order['discount_kobo'])} off (already taken off the total)"]
+          if order.get("discount_code") else []),
         "",
         "Items:",
         items,
@@ -93,7 +95,8 @@ def order_details(order) -> dict:
     """Plain copy of an order, taken before the database session closes."""
     return {
         "reference": order.reference, "total_kobo": order.total_kobo,
-        "delivery_zone": order.delivery_zone, "delivery_fee_kobo": order.delivery_fee_kobo, "customer_name": order.customer_name,
+        "delivery_zone": order.delivery_zone, "delivery_fee_kobo": order.delivery_fee_kobo,
+        "discount_code": order.discount_code, "discount_kobo": order.discount_kobo, "customer_name": order.customer_name,
         "phone": order.phone, "email": order.email, "address": order.address, "note": order.note,
         "items": [{"name": i.name, "quantity": i.quantity, "unit_price_kobo": i.unit_price_kobo,
                    # " - Size M, Black" after the name when the customer picked any.

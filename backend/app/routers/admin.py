@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import gemini, mailer, paystack, schemas
 from ..config import get_settings
 from ..db import get_db
-from ..models import AdminUser, Conversation, Customer, DeliveryZone, Escalation, Faq, Feedback, Order, Product, Review
+from ..models import AdminUser, Conversation, Customer, DeliveryZone, DiscountCode, Escalation, Faq, Feedback, Order, Product, Review
 from .orders import move_stock
 from .reviews import refresh_rating
 from ..security import hash_password, limiter, make_token, require_admin, verify_password
@@ -208,6 +208,50 @@ def delete_delivery_zone(zone_id: int, db: Session = Depends(get_db)):
     row = db.get(DeliveryZone, zone_id)
     if not row:
         raise HTTPException(404, "Delivery area not found.")
+    db.delete(row)
+    db.commit()
+
+
+# Discount codes
+
+def check_code_free(db: Session, code: str, own_id: int | None) -> None:
+    other = db.scalar(select(DiscountCode).where(DiscountCode.code == code))
+    if other and other.id != own_id:
+        raise HTTPException(409, "There is already a discount code with that name.")
+
+
+@secured.get("/discounts", response_model=list[schemas.DiscountOut])
+def discount_codes(db: Session = Depends(get_db)):
+    return list(db.scalars(select(DiscountCode).order_by(DiscountCode.id.desc())))
+
+
+@secured.post("/discounts", response_model=schemas.DiscountOut, status_code=201)
+def create_discount(body: schemas.DiscountIn, db: Session = Depends(get_db)):
+    check_code_free(db, body.code, None)
+    row = DiscountCode(**body.model_dump())
+    db.add(row)
+    db.commit()
+    return row
+
+
+@secured.put("/discounts/{discount_id}", response_model=schemas.DiscountOut)
+def update_discount(discount_id: int, body: schemas.DiscountIn, db: Session = Depends(get_db)):
+    row = db.get(DiscountCode, discount_id)
+    if not row:
+        raise HTTPException(404, "Discount code not found.")
+    check_code_free(db, body.code, row.id)
+    for field, value in body.model_dump().items():
+        setattr(row, field, value)
+    db.commit()
+    return row
+
+
+@secured.delete("/discounts/{discount_id}", status_code=204)
+def delete_discount(discount_id: int, db: Session = Depends(get_db)):
+    """Orders that used the code keep their discount; it is copied onto them."""
+    row = db.get(DiscountCode, discount_id)
+    if not row:
+        raise HTTPException(404, "Discount code not found.")
     db.delete(row)
     db.commit()
 

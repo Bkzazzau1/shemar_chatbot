@@ -93,6 +93,51 @@ class AdminProductOut(ProductOut):
     active: bool
 
 
+Code = Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[A-Za-z0-9-]{3,30}$")]
+
+
+class DiscountIn(BaseModel):
+    code: Code
+    kind: Literal["percent", "fixed"]
+    value: int = Field(gt=0, le=10_000_000_00)  # Percent, or kobo.
+    min_subtotal_kobo: int = Field(default=0, ge=0, le=10_000_000_00)
+    max_uses: Optional[int] = Field(default=None, ge=1, le=1_000_000)
+    expires_at: Optional[datetime] = None
+    active: bool = True
+
+    @model_validator(mode="after")
+    def sensible_percent(self):
+        if self.kind == "percent" and self.value > 90:
+            raise ValueError("A percentage discount can be 90% at most.")
+        return self
+
+
+class DiscountOut(Out):
+    id: int
+    code: str
+    kind: str
+    value: int
+    min_subtotal_kobo: int
+    max_uses: Optional[int]
+    used: int
+    expires_at: Optional[datetime]
+    active: bool
+
+
+class DiscountCheckIn(BaseModel):
+    code: Code
+    subtotal_kobo: int = Field(ge=0, le=100_000_000_00)
+
+
+class DiscountCheckOut(BaseModel):
+    """Enough for the checkout to show the saving as the cart changes. The order recomputes it."""
+    code: str
+    kind: str
+    value: int
+    min_subtotal_kobo: int
+    discount_kobo: int
+
+
 class DeliveryZoneIn(BaseModel):
     name: Text(1, 80)
     fee_kobo: int = Field(ge=0, le=10_000_000_00)
@@ -156,6 +201,7 @@ class OrderIn(BaseModel):
     note: Optional[Text(1, 500)] = None
     # Required once the shop has set up delivery areas.
     delivery_zone_id: Optional[int] = None
+    discount_code: Optional[Code] = None
     items: Annotated[list[OrderItemIn], Field(min_length=1, max_length=30)]
 
 
@@ -173,6 +219,8 @@ class OrderOut(Out):
     status: str
     delivery_zone: Optional[str]
     delivery_fee_kobo: int
+    discount_code: Optional[str]
+    discount_kobo: int
     total_kobo: int
     created_at: datetime
     paid_at: Optional[datetime]

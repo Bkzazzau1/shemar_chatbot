@@ -9,7 +9,7 @@ from sqlalchemy import inspect, select, text
 from .config import get_settings
 from .db import Base, SessionLocal, engine
 from .models import Product
-from .routers import account, admin, orders, reviews, shop
+from .routers import account, admin, discounts, orders, reviews, shop
 from .seed import seed
 
 logging.basicConfig(level=logging.INFO)
@@ -24,6 +24,8 @@ ADDED_COLUMNS = {
     "order_items": {"size": "VARCHAR(40)", "color": "VARCHAR(40)"},
     "orders": {
         "customer_id": "INTEGER REFERENCES customers(id)",
+        "discount_code": "VARCHAR(30)",
+        "discount_kobo": "INTEGER NOT NULL DEFAULT 0",
         "delivery_zone": "VARCHAR(80)",
         "delivery_fee_kobo": "INTEGER NOT NULL DEFAULT 0",
     },
@@ -71,6 +73,7 @@ app.include_router(shop.router)
 app.include_router(orders.router)
 app.include_router(reviews.router)
 app.include_router(account.router)
+app.include_router(discounts.router)
 app.include_router(admin.router)
 
 

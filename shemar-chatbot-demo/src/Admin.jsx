@@ -12,7 +12,7 @@ const ORDER_STATUSES = {
 };
 const VIEWS = {
   FAQs: "faqs", Conversations: "conversations", Feedback: "feedback",
-  "Support requests": "escalations", Products: "products", Delivery: "delivery-zones", Orders: "orders", Reviews: "reviews", Customers: "customers",
+  "Support requests": "escalations", Products: "products", Delivery: "delivery-zones", Orders: "orders", Discounts: "discounts", Reviews: "reviews", Customers: "customers",
 };
 const MIN_SPIN_PHOTOS = 4;
 const MAX_SPIN_PHOTOS = 72;
@@ -24,6 +24,8 @@ const variantsOf = (sizes, colors) => (sizes.length ? sizes : [""]).flatMap((siz
   [`${size}|${color}`, [size, color].filter(Boolean).join(" · ") || "This piece"]));
 const emptyFaq = { intent: "", keywords: "", answer: "" };
 const emptyZone = { name: "", fee: "" };
+const emptyDiscount = { code: "", kind: "percent", value: "", minimum: "", max_uses: "", expires: "", active: true };
+const nairaIn = (text) => Number(String(text).replace(/[₦,\s]/g, ""));
 const emptyProduct = { name: "", category: "", price: "", description: "", image: "", image_back: "", spin_images: [], sizes: "", colors: "", stock: {}, gallery: [], in_stock: true, active: true };
 
 function Login({ onToken }) {
@@ -91,6 +93,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
   const [faqForm, setFaqForm] = useState(emptyFaq);
   const [productForm, setProductForm] = useState(emptyProduct);
   const [zoneForm, setZoneForm] = useState(emptyZone);
+  const [discountForm, setDiscountForm] = useState(emptyDiscount);
   const [showPassword, setShowPassword] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [spinProgress, setSpinProgress] = useState("");
@@ -102,7 +105,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
     } catch { /* Sign-in then lasts only until the page is reloaded. */ }
     setToken(value);
   };
-  const clearForms = () => { setEditing(null); setFaqForm(emptyFaq); setProductForm(emptyProduct); setZoneForm(emptyZone); };
+  const clearForms = () => { setEditing(null); setFaqForm(emptyFaq); setProductForm(emptyProduct); setZoneForm(emptyZone); setDiscountForm(emptyDiscount); };
 
   // Runs an admin request; an expired or rejected sign-in returns to the sign-in form.
   const run = useCallback(async (action) => {
@@ -269,6 +272,29 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
     }
   };
 
+  const submitDiscount = async (event) => {
+    event.preventDefault();
+    const f = discountForm;
+    const percent = f.kind === "percent";
+    const value = percent ? Number(f.value) : nairaIn(f.value);
+    const minimum = String(f.minimum).trim() === "" ? 0 : nairaIn(f.minimum);
+    const uses = String(f.max_uses).trim() === "" ? null : Number(f.max_uses);
+    if (!/^[A-Za-z0-9-]{3,30}$/.test(f.code.trim())) { setError("The code must be 3 to 30 letters, numbers or dashes, with no spaces."); return; }
+    if (percent ? !(Number.isInteger(value) && value >= 1 && value <= 90) : !(value > 0)) {
+      setError(percent ? "Enter the percentage off as a whole number from 1 to 90." : "Enter the amount off in naira."); return;
+    }
+    if (!(minimum >= 0) || (uses !== null && !(Number.isInteger(uses) && uses >= 1))) {
+      setError("The minimum order must be an amount in naira, and the number of uses a whole number of 1 or more (or empty for no limit)."); return;
+    }
+    const body = {
+      code: f.code.trim().toUpperCase(), kind: f.kind, value: percent ? value : Math.round(value * 100),
+      min_subtotal_kobo: Math.round(minimum * 100), max_uses: uses,
+      // The code works through the whole of its last day.
+      expires_at: f.expires ? new Date(`${f.expires}T23:59:59`).toISOString() : null, active: f.active,
+    };
+    if (await run(() => api.saveDiscount(token, editing, body))) { clearForms(); await load(); }
+  };
+
   const tiles = summary ? [
     ["Conversations", summary.conversations], ["FAQs", summary.faqs], ["Feedback", summary.feedback],
     ["Pending support requests", summary.pending_escalations], ["Products on sale", summary.products],
@@ -385,6 +411,33 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
           onChange={(e) => setProductForm((x) => ({ ...x, active: e.target.checked }))} /> Shown in the shop</label>
       </form>}
 
+      {view === "Discounts" && <>
+        <p className="mt-5 max-w-3xl text-sm leading-6 text-neutral-400">
+          Customers type a code at checkout to get money off their items. Delivery is never discounted.
+          Give a code out however you like: on Instagram, in a message, on a flyer.
+        </p>
+        <form onSubmit={submitDiscount} className="mt-4 grid gap-3 rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-4 md:grid-cols-3">
+          <input aria-label="Code" placeholder="Code, for example WELCOME10" value={discountForm.code} maxLength={30}
+            onChange={(e) => setDiscountForm((x) => ({ ...x, code: e.target.value }))} className={`uppercase ${input}`} />
+          <select aria-label="Kind of discount" value={discountForm.kind} onChange={(e) => setDiscountForm((x) => ({ ...x, kind: e.target.value, value: "" }))} className={input}>
+            <option value="percent">Percentage off</option><option value="fixed">Amount off (₦)</option>
+          </select>
+          <input aria-label="Discount value" inputMode="decimal" placeholder={discountForm.kind === "percent" ? "Percent off, 1 to 90" : "Amount off (₦)"} value={discountForm.value}
+            onChange={(e) => setDiscountForm((x) => ({ ...x, value: e.target.value }))} className={input} />
+          <input aria-label="Minimum order in naira" inputMode="decimal" placeholder="Minimum order (₦), optional" value={discountForm.minimum}
+            onChange={(e) => setDiscountForm((x) => ({ ...x, minimum: e.target.value }))} className={input} />
+          <input aria-label="Number of uses" inputMode="numeric" placeholder="How many orders can use it (empty: no limit)" value={discountForm.max_uses}
+            onChange={(e) => setDiscountForm((x) => ({ ...x, max_uses: e.target.value }))} className={input} />
+          <label className="flex items-center gap-2 text-xs text-neutral-400">Last day
+            <input aria-label="Last day the code works" type="date" value={discountForm.expires}
+              onChange={(e) => setDiscountForm((x) => ({ ...x, expires: e.target.value }))} className={input} /></label>
+          <label className="flex items-center gap-2 text-xs text-neutral-300"><input type="checkbox" checked={discountForm.active}
+            onChange={(e) => setDiscountForm((x) => ({ ...x, active: e.target.checked }))} /> Switched on</label>
+          <div className="flex gap-2 md:col-span-2"><button type="submit" className={goldButton}>{editing ? "Save changes" : "Add code"}</button>
+            <button type="button" onClick={clearForms} className={plainButton}>Clear</button></div>
+        </form>
+      </>}
+
       {view === "Delivery" && <>
         <p className="mt-5 max-w-3xl text-sm leading-6 text-neutral-400">
           Customers choose one of these areas at checkout and its fee is added to their total.
@@ -456,6 +509,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
             <p className="mt-1 text-neutral-400">
               Delivery: {row.delivery_zone ? `${row.delivery_zone}, ${row.delivery_fee_kobo ? formatNaira(row.delivery_fee_kobo) : "free"} (included in the total)` : "not included in the total"}
             </p>
+            {row.discount_code && <p className="mt-1 text-neutral-400">Discount: code {row.discount_code}, {formatNaira(row.discount_kobo)} off (already taken off the total)</p>}
             {row.note && <p className="mt-1 text-neutral-400">Note: {row.note}</p>}
             <ul className="mt-2 list-disc pl-5">
               {row.items.map((item, index) => <li key={index}>{item.quantity} × {item.name}{(item.size || item.color) && ` · ${optionsLabel(item.size, item.color)}`} ({formatNaira(item.unit_price_kobo)} each)</li>)}
@@ -464,6 +518,29 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
               onChange={async (e) => { await run(() => api.setOrderStatus(token, row.id, e.target.value)); await load(); }}>
               {Object.entries(ORDER_STATUSES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
+          </>}
+          {view === "Discounts" && <>
+            <h3 className="font-bold text-[#D4AF37]">{row.code}</h3>
+            <p className="mt-2">{row.kind === "percent" ? `${row.value}% off the items` : `${formatNaira(row.value)} off`}{row.min_subtotal_kobo > 0 && ` on orders of ${formatNaira(row.min_subtotal_kobo)} or more`}</p>
+            <p className="mt-1 text-xs text-neutral-400">
+              Used on {row.used} {row.used === 1 ? "order" : "orders"}{row.max_uses != null && ` of ${row.max_uses}`}
+              {row.expires_at && ` · last day ${new Date(row.expires_at).toLocaleDateString()}`}
+              {" · "}{!row.active ? "Switched off" : row.expires_at && new Date(row.expires_at) < new Date() ? "Expired" : row.max_uses != null && row.used >= row.max_uses ? "Used up" : "Working"}
+            </p>
+            <div className="mt-3 flex gap-4">
+              <button className="text-[#D4AF37] underline" onClick={() => {
+                const last = row.expires_at ? new Date(row.expires_at) : null;
+                setEditing(row.id); setError("");
+                setDiscountForm({ code: row.code, kind: row.kind, value: String(row.kind === "percent" ? row.value : row.value / 100),
+                  minimum: row.min_subtotal_kobo ? String(row.min_subtotal_kobo / 100) : "", max_uses: row.max_uses == null ? "" : String(row.max_uses),
+                  expires: last ? `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, "0")}-${String(last.getDate()).padStart(2, "0")}` : "", active: row.active });
+              }}>Edit</button>
+              <button className="text-red-300 underline" onClick={async () => {
+                if (!window.confirm(`Delete the code ${row.code}? Orders that already used it keep their discount.`)) return;
+                await run(() => api.deleteDiscount(token, row.id));
+                clearForms(); await load();
+              }}>Delete</button>
+            </div>
           </>}
           {view === "Customers" && <>
             <h3 className="font-bold text-[#D4AF37]">{row.name}</h3>

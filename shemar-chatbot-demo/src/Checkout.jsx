@@ -28,6 +28,9 @@ function OrderPanel({ order, payments, paymentFailed, busy, onPay, onDismiss }) 
     <p className="mt-2 text-sm text-neutral-300">
       {formatNaira(order.total_kobo)} · {STATUS_TEXT[order.status] || order.status}
     </p>
+    {order.discount_code && <p className="mt-1 text-xs text-neutral-400">
+      Includes discount code {order.discount_code}: {formatNaira(order.discount_kobo)} off
+    </p>}
     {order.delivery_zone && <p className="mt-1 text-xs text-neutral-400">
       Includes delivery to {order.delivery_zone}: {order.delivery_fee_kobo ? formatNaira(order.delivery_fee_kobo) : "free"}
     </p>}
@@ -64,6 +67,10 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
   const [notice, setNotice] = useState("");
   const [form, setForm] = useState({ customer_name: "", email: "", phone: "", address: "", note: "" });
   const account = useContext(AccountContext);
+  const [code, setCode] = useState(null);  // The discount code applied: { code, kind, value, min_subtotal_kobo }.
+  const [codeText, setCodeText] = useState("");
+  const [codeError, setCodeError] = useState("");
+  const [codeBusy, setCodeBusy] = useState(false);
   // A signed-in customer's saved details fill the boxes they have not typed in.
   useEffect(() => {
     const c = account.customer;
@@ -125,7 +132,28 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
     .filter((line) => line.product);
   const subtotal = lines.reduce((sum, { product, quantity }) => sum + product.price_kobo * quantity, 0);
   const zone = zones?.find((z) => String(z.id) === zoneId);
-  const total = subtotal + (zone ? zone.fee_kobo : 0);
+  // What the applied code takes off the items, worked out the way the server does. A code that
+  // stops fitting the cart (too small an order) stays shown with the reason and takes nothing off.
+  let discount = 0;
+  let codeProblem = "";
+  if (code) {
+    if (subtotal < code.min_subtotal_kobo) codeProblem = `${code.code} is for orders of ${formatNaira(code.min_subtotal_kobo)} or more before delivery.`;
+    else if (code.kind === "fixed" && code.value >= subtotal) codeProblem = `${code.code} is for orders above ${formatNaira(code.value)} before delivery.`;
+    else discount = code.kind === "percent" ? Math.floor(subtotal * code.value / 100) : code.value;
+  }
+  const total = subtotal - discount + (zone ? zone.fee_kobo : 0);
+  const applyCode = async () => {
+    if (!codeText.trim() || codeBusy) return;
+    setCodeBusy(true); setCodeError("");
+    try {
+      const found = await api.checkDiscount(codeText.trim(), subtotal);
+      setCode(found); setCodeText("");
+    } catch (e) {
+      setCodeError(e.status ? e.message : offline);
+    } finally {
+      setCodeBusy(false);
+    }
+  };
   const unavailable = lines.filter(({ product, stale, left, quantity }) => product.in_stock === false || stale || (left !== null && quantity > left));
 
   const pay = async (target) => {
@@ -150,6 +178,7 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
         customer_name: form.customer_name.trim(), email: form.email.trim(), phone: form.phone.trim(),
         address: form.address.trim(), note: form.note.trim() || null,
         delivery_zone_id: zone ? zone.id : null,
+        discount_code: code && discount > 0 ? code.code : null,
         items: lines.map(({ product, quantity, size, color }) => ({ product_id: product.id, quantity, size, color })),
       }, account.token || undefined);
       // First order with an account: keep the phone and address for next time.
@@ -160,7 +189,9 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
       }
       const saved = { reference: placed.reference, email: form.email.trim(), phone: form.phone.trim(),
         total_kobo: placed.total_kobo, status: placed.status,
-        delivery_zone: placed.delivery_zone, delivery_fee_kobo: placed.delivery_fee_kobo };
+        delivery_zone: placed.delivery_zone, delivery_fee_kobo: placed.delivery_fee_kobo,
+        discount_code: placed.discount_code, discount_kobo: placed.discount_kobo };
+      setCode(null);
       saveOrder(saved);
       setPaymentFailed(false);
       clearCart();
@@ -229,11 +260,28 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
               </div>
             </li>)}
           </ul>
-          <div className="mt-4 space-y-2 border-t border-[#D4AF37]/20 pt-4">
-            {zones?.length > 0 && <>
-              <div className="flex items-center justify-between text-sm text-neutral-300">
-                <span>Items</span><span>{formatNaira(subtotal)}</span>
+          <div className="mt-4 border-t border-[#D4AF37]/20 pt-4" aria-label="Discount code">
+            {code
+              ? <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span className="text-neutral-300">Code <strong className="text-[#D4AF37]">{code.code}</strong> {code.kind === "percent" ? `· ${code.value}% off the items` : `· ${formatNaira(code.value)} off`}</span>
+                <button type="button" className="text-xs text-neutral-400 underline hover:text-red-300" onClick={() => { setCode(null); setCodeError(""); }}>Remove code</button>
               </div>
+              : <div className="flex gap-2">
+                <input aria-label="Discount code" placeholder="Discount code" maxLength={30} autoCapitalize="characters" autoComplete="off" value={codeText}
+                  onChange={(e) => { setCodeText(e.target.value); setCodeError(""); }}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCode(); } }} className={`uppercase ${input}`} />
+                <button type="button" onClick={applyCode} disabled={codeBusy || !codeText.trim()} className="shrink-0 rounded-lg border border-[#D4AF37]/50 px-4 text-sm font-semibold text-[#D4AF37] transition hover:bg-[#D4AF37]/10 disabled:opacity-50">{codeBusy ? "Checking…" : "Apply"}</button>
+              </div>}
+            {(codeError || codeProblem) && <p role="alert" className="mt-2 text-xs text-red-300">{codeError || codeProblem}</p>}
+          </div>
+          <div className="mt-4 space-y-2 border-t border-[#D4AF37]/20 pt-4">
+            {(zones?.length > 0 || discount > 0) && <div className="flex items-center justify-between text-sm text-neutral-300">
+              <span>Items</span><span>{formatNaira(subtotal)}</span>
+            </div>}
+            {discount > 0 && <div className="flex items-center justify-between text-sm text-[#F0D681]">
+              <span>Discount ({code.code})</span><span>−{formatNaira(discount)}</span>
+            </div>}
+            {zones?.length > 0 && <>
               <div className="flex items-center justify-between text-sm text-neutral-300">
                 <span>Delivery{zone ? ` to ${zone.name}` : ""}</span>
                 <span>{zone ? (zone.fee_kobo ? formatNaira(zone.fee_kobo) : "Free") : "Choose your area"}</span>

@@ -103,6 +103,21 @@ class Escalation(Base):
     conversation: Mapped[Conversation] = relationship()
 
 
+class DiscountCode(Base):
+    """A code a customer types at checkout to take money off the items (never off delivery)."""
+    __tablename__ = "discount_codes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(30), unique=True)  # Always upper case.
+    kind: Mapped[str] = mapped_column(String(10))  # "percent" or "fixed".
+    value: Mapped[int] = mapped_column(Integer)    # Percent (1 to 90), or kobo for a fixed amount.
+    min_subtotal_kobo: Mapped[int] = mapped_column(Integer, default=0)
+    max_uses: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)  # None: no limit.
+    used: Mapped[int] = mapped_column(Integer, default=0)  # Orders that used it and were not cancelled.
+    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class Customer(Base):
     """A shopper's account: sign-in, saved details, wishlist and their orders."""
     __tablename__ = "customers"
@@ -136,7 +151,10 @@ class Order(Base):
     # Area name and fee are copied so a later change to the zone does not change a past order.
     delivery_zone: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
     delivery_fee_kobo: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    # Items plus delivery.
+    # The discount code used, and what it took off. Copied, so later changes to the code do not matter.
+    discount_code: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    discount_kobo: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Items, less the discount, plus delivery.
     total_kobo: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
     paid_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)

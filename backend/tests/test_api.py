@@ -280,6 +280,53 @@ def test_only_buyers_review_and_the_rating_is_their_average(client, admin):
     assert (first["rating"], first["review_count"]) == (None, 0)
 
 
+# Discount codes
+
+def test_discount_codes_at_checkout(client, admin):
+    make = lambda **fields: client.post("/admin/discounts", headers=admin, json={"code": "welcome10", "kind": "percent", "value": 10, **fields})
+    assert client.post("/admin/discounts", json={"code": "X10", "kind": "percent", "value": 10}).status_code == 401
+    assert make(value=95).status_code == 422
+    ten = make(min_subtotal_kobo=5000000).json()
+    assert ten["code"] == "WELCOME10" and ten["used"] == 0
+    assert make().status_code == 409
+    check = lambda code, subtotal: client.post("/discounts/check", json={"code": code, "subtotal_kobo": subtotal})
+    assert check("nope", 9000000).json()["detail"] == "That discount code is not valid."
+    assert check("Welcome10", 4000000).json()["detail"] == "That code is for orders of ₦50,000 or more before delivery."
+    assert check(" welcome10 ", 5800000).json() == {"code": "WELCOME10", "kind": "percent", "value": 10,
+                                                   "min_subtotal_kobo": 5000000, "discount_kobo": 580000}
+
+    client.post("/admin/delivery-zones", json={"name": "Kano", "fee_kobo": 250000}, headers=admin)
+    zone = client.get("/delivery-zones").json()[0]["id"]
+    buy = lambda code, items=None: client.post("/orders", json={**CUSTOMER, "delivery_zone_id": zone, "discount_code": code,
+                                                                "items": items or [{"product_id": 1, "quantity": 1}]})
+    assert buy("NOPE").status_code == 422
+    placed = buy("welcome10").json()
+    # 10% off the ₦58,000 dress; delivery is not discounted.
+    assert (placed["discount_code"], placed["discount_kobo"], placed["total_kobo"]) == ("WELCOME10", 580000, 5800000 - 580000 + 250000)
+    assert client.get("/admin/discounts", headers=admin).json()[0]["used"] == 1
+    assert client.get("/admin/orders", headers=admin).json()[0]["discount_kobo"] == 580000
+
+    # A fixed amount, usable once; cancelling the order gives the use back.
+    client.post("/admin/discounts", headers=admin, json={"code": "GIFT5K", "kind": "fixed", "value": 500000, "max_uses": 1})
+    assert check("GIFT5K", 500000).json()["detail"] == "That code is for orders above ₦5,000 before delivery."
+    first = buy("gift5k").json()
+    assert first["total_kobo"] == 5800000 - 500000 + 250000
+    assert buy("GIFT5K").json()["detail"] == "That discount code has been used up."
+    order_id = client.get("/admin/orders", headers=admin).json()[0]["id"]
+    client.patch(f"/admin/orders/{order_id}", json={"status": "cancelled"}, headers=admin)
+    assert buy("GIFT5K").status_code == 201
+
+    # Switched off, expired and deleted codes stop working; past orders keep their discount.
+    row = client.get("/admin/discounts", headers=admin).json()[-1]
+    off = {**row, "active": False}
+    assert client.put(f"/admin/discounts/{row['id']}", json=off, headers=admin).json()["active"] is False
+    assert buy("WELCOME10").status_code == 422
+    client.put(f"/admin/discounts/{row['id']}", json={**row, "expires_at": "2020-01-01T00:00:00Z"}, headers=admin)
+    assert check("WELCOME10", 9000000).status_code == 422
+    assert client.delete(f"/admin/discounts/{row['id']}", headers=admin).status_code == 204
+    assert client.get(f"/orders/{placed['reference']}", params={"email": CUSTOMER["email"]}).json()["discount_kobo"] == 580000
+
+
 # Customer accounts
 
 def test_customer_account_sign_in_profile_wishlist_and_orders(client, admin):
