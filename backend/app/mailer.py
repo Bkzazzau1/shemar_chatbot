@@ -14,12 +14,18 @@ def enabled() -> bool:
     return bool(settings.smtp_host and settings.alert_recipients)
 
 
-def send(subject: str, body: str, reply_to: str | None = None) -> None:
+def can_send() -> bool:
+    """Whether the shop has a mailbox to send from (needed for password reset codes)."""
+    return bool(get_settings().smtp_host)
+
+
+def send(subject: str, body: str, reply_to: str | None = None, to: str | None = None) -> None:
+    """Sends to the shop's alert addresses, or to one customer when `to` is given."""
     settings = get_settings()
     message = EmailMessage()
     message["Subject"] = subject
     message["From"] = settings.smtp_from or settings.smtp_username
-    message["To"] = ", ".join(settings.alert_recipients)
+    message["To"] = to or ", ".join(settings.alert_recipients)
     if reply_to:
         message["Reply-To"] = reply_to
     message.set_content(body)
@@ -34,6 +40,17 @@ def send(subject: str, body: str, reply_to: str | None = None) -> None:
         if settings.smtp_username:
             server.login(settings.smtp_username, settings.smtp_password)
         server.send_message(message)
+
+
+def reset_code(to: str, name: str, code: str) -> None:
+    """Runs in the background; a mail problem is logged, not shown to the customer."""
+    try:
+        send("Your Shemar Collection password reset code",
+             f"Hello {name},\n\nYour password reset code is: {code}\n\n"
+             "It works for 20 minutes. If you did not ask for it, ignore this email; your password is unchanged.\n\n"
+             "Shemar Collection", to=to)
+    except Exception as error:
+        log.warning("Could not send a password reset code: %s", error)
 
 
 def naira(kobo: int) -> str:

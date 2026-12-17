@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from .config import get_settings
 from .db import get_db
-from .models import AdminUser
+from .models import AdminUser, Customer
 
 
 def hash_password(password: str) -> str:
@@ -34,7 +34,19 @@ def verify_password(password: str, stored: str) -> bool:
 def make_token(user: AdminUser) -> str:
     settings = get_settings()
     expires = datetime.now(timezone.utc) + timedelta(hours=settings.token_hours)
-    return jwt.encode({"sub": str(user.id), "exp": expires}, settings.jwt_secret, algorithm="HS256")
+    return jwt.encode({"sub": str(user.id), "kind": "admin", "exp": expires}, settings.jwt_secret, algorithm="HS256")
+
+
+def password_stamp(customer: Customer) -> str:
+    """Changes whenever the password does, so a new password signs every other device out."""
+    return hashlib.sha256(customer.password_hash.encode()).hexdigest()[:16]
+
+
+def make_customer_token(customer: Customer) -> str:
+    settings = get_settings()
+    expires = datetime.now(timezone.utc) + timedelta(days=settings.customer_token_days)
+    return jwt.encode({"sub": str(customer.id), "kind": "customer", "stamp": password_stamp(customer), "exp": expires},
+                      settings.jwt_secret, algorithm="HS256")
 
 
 _bearer = HTTPBearer(auto_error=False)
@@ -49,12 +61,40 @@ def require_admin(
         raise denied
     try:
         payload = jwt.decode(credentials.credentials, get_settings().jwt_secret, algorithms=["HS256"])
+        # A customer's token must never open the console. (Tokens from before customers existed have no kind.)
+        if payload.get("kind", "admin") != "admin":
+            raise denied
         user = db.get(AdminUser, int(payload["sub"]))
     except (jwt.PyJWTError, KeyError, ValueError):
         raise denied
     if not user:
         raise denied
     return user
+
+
+def current_customer(
+    credentials: HTTPAuthorizationCredentials = Depends(_bearer),
+    db: Session = Depends(get_db),
+) -> Customer | None:
+    """The signed-in customer, or None when the request carries no valid customer token."""
+    if not credentials:
+        return None
+    try:
+        payload = jwt.decode(credentials.credentials, get_settings().jwt_secret, algorithms=["HS256"])
+        if payload.get("kind") != "customer":
+            return None
+        customer = db.get(Customer, int(payload["sub"]))
+    except (jwt.PyJWTError, KeyError, ValueError):
+        return None
+    if not customer or payload.get("stamp") != password_stamp(customer):
+        return None
+    return customer
+
+
+def require_customer(customer: Customer | None = Depends(current_customer)) -> Customer:
+    if not customer:
+        raise HTTPException(401, "Sign in to continue.")
+    return customer
 
 
 class RateLimiter:

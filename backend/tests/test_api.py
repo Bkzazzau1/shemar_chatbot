@@ -280,6 +280,81 @@ def test_only_buyers_review_and_the_rating_is_their_average(client, admin):
     assert (first["rating"], first["review_count"]) == (None, 0)
 
 
+# Customer accounts
+
+def test_customer_account_sign_in_profile_wishlist_and_orders(client, admin):
+    person = {"name": "Amina Bello", "email": "Amina@Example.com", "password": "silk-and-gold"}
+    assert client.post("/account/register", json={**person, "password": "short"}).status_code == 422
+    made = client.post("/account/register", json=person)
+    assert made.status_code == 201 and made.json()["customer"]["email"] == "amina@example.com"
+    assert "password" not in str(made.json()["customer"])
+    assert client.post("/account/register", json=person).status_code == 409
+    me = {"Authorization": f"Bearer {made.json()['token']}"}
+
+    assert client.post("/account/login", json={"email": "amina@example.com", "password": "wrong"}).status_code == 401
+    assert client.post("/account/login", json={"email": "AMINA@example.com", "password": "silk-and-gold"}).status_code == 200
+    assert client.get("/account").status_code == 401
+
+    # Neither kind of sign-in opens the other's doors.
+    assert client.get("/admin/orders", headers=me).status_code == 401
+    assert client.get("/account", headers=admin).status_code == 401
+
+    saved = client.put("/account", json={"name": "Amina B.", "phone": "0801 234 5678", "address": "12 Zoo Road, Kano"}, headers=me)
+    assert saved.json()["address"] == "12 Zoo Road, Kano"
+    assert client.put("/account/wishlist", json={"product_ids": [3, 1, 3, 9999]}, headers=me).json()["wishlist"] == [3, 1]
+    assert client.get("/account", headers=me).json()["wishlist"] == [3, 1]
+
+    # Only orders placed while signed in are in the account, even when the email is the same.
+    order(client)
+    mine = client.post("/orders", json={**CUSTOMER, "items": [{"product_id": 3, "quantity": 1}]}, headers=me).json()
+    listed = client.get("/account/orders", headers=me).json()
+    assert [o["reference"] for o in listed] == [mine["reference"]] and listed[0]["items"][0]["name"] == "Elegant Ladies Handbag"
+    people = client.get("/admin/customers", headers=admin).json()
+    assert [(p["email"], p["orders"]) for p in people] == [("amina@example.com", 1)]
+    assert client.get("/admin/customers").status_code == 401
+
+    # A new password signs the old sign-in out.
+    assert client.post("/account/password", json={"current_password": "nope", "new_password": "linen-and-lace"}, headers=me).status_code == 403
+    changed = client.post("/account/password", json={"current_password": "silk-and-gold", "new_password": "linen-and-lace"}, headers=me)
+    assert client.get("/account", headers=me).status_code == 401
+    assert client.get("/account", headers={"Authorization": f"Bearer {changed.json()['token']}"}).status_code == 200
+
+
+def test_password_reset_by_emailed_code(client, monkeypatch):
+    from app import mailer
+    from app.config import get_settings
+    client.post("/account/register", json={"name": "Bola Ade", "email": "bola@example.com", "password": "first-password"})
+    assert client.get("/config").json()["password_reset"] is False
+    assert client.post("/account/forgot", json={"email": "bola@example.com"}).status_code == 503
+
+    sent = []
+    monkeypatch.setattr(mailer, "send", lambda subject, body, reply_to=None, to=None: sent.append((to, body)))
+    get_settings().smtp_host = "smtp.example.com"
+    assert client.get("/config").json()["password_reset"] is True
+    assert client.post("/account/forgot", json={"email": "nobody@example.com"}).json() == {"ok": True}
+    assert sent == []
+    assert client.post("/account/forgot", json={"email": "Bola@example.com"}).json() == {"ok": True}
+    to, body = sent[0]
+    code = body.split("code is: ")[1][:6]
+    assert to == "bola@example.com" and code.isdigit()
+
+    wrong = "000000" if code != "000000" else "111111"
+    reset = lambda c: client.post("/account/reset", json={"email": "bola@example.com", "code": c, "new_password": "second-password"})
+    assert reset(wrong).status_code == 400
+    assert reset(code).status_code == 200
+    assert reset(code).status_code == 400  # A code works once.
+    assert client.post("/account/login", json={"email": "bola@example.com", "password": "second-password"}).status_code == 200
+    assert client.post("/account/login", json={"email": "bola@example.com", "password": "first-password"}).status_code == 401
+
+    # Five wrong guesses end the code.
+    client.post("/account/forgot", json={"email": "bola@example.com"})
+    code = sent[1][1].split("code is: ")[1][:6]
+    wrong = "000000" if code != "000000" else "111111"
+    for _ in range(5):
+        assert reset(wrong).status_code == 400
+    assert reset(code).status_code == 400
+
+
 # Orders
 
 def test_order_total_comes_from_database_prices(client, admin):
@@ -358,9 +433,9 @@ def charge(reference, amount, status="success", currency="NGN"):
 
 
 def test_config_reports_whether_payment_is_on(client):
-    assert client.get("/config").json() == {"payments": False}
+    assert client.get("/config").json() == {"payments": False, "password_reset": False}
     get_settings().paystack_secret_key = "sk_test_secret"
-    assert client.get("/config").json() == {"payments": True}
+    assert client.get("/config").json()["payments"] is True
 
 
 def test_payment_is_off_without_a_key(client):

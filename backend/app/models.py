@@ -103,9 +103,29 @@ class Escalation(Base):
     conversation: Mapped[Conversation] = relationship()
 
 
+class Customer(Base):
+    """A shopper's account: sign-in, saved details, wishlist and their orders."""
+    __tablename__ = "customers"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(200), unique=True)  # Always lower case.
+    password_hash: Mapped[str] = mapped_column(String(200))
+    name: Mapped[str] = mapped_column(String(120))
+    # Saved to fill in the checkout.
+    phone: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    address: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    wishlist: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)  # Product ids.
+    # A password reset in progress: the emailed code (hashed), when it lapses, wrong guesses so far.
+    reset_code_hash: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    reset_expires: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    reset_attempts: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class Order(Base):
     __tablename__ = "orders"
     id: Mapped[int] = mapped_column(primary_key=True)
+    # Set when the order was placed by a signed-in customer; it then shows in their account.
+    customer_id: Mapped[Optional[int]] = mapped_column(ForeignKey("customers.id"), nullable=True, index=True)
     reference: Mapped[str] = mapped_column(String(20), unique=True)
     customer_name: Mapped[str] = mapped_column(String(120))
     email: Mapped[str] = mapped_column(String(200))

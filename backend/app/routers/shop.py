@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import gemini, paystack, schemas
+from .. import gemini, mailer, paystack, schemas
 from ..db import get_db
 from ..models import Conversation, DeliveryZone, Escalation, Faq, Feedback, Product
 from ..security import limit
@@ -25,7 +25,7 @@ def visible_products(db: Session) -> list[Product]:
 @router.get("/config")
 def config():
     """What the site needs to know before it shows the checkout."""
-    return {"payments": paystack.enabled()}
+    return {"payments": paystack.enabled(), "password_reset": mailer.can_send()}
 
 
 @router.get("/faqs", response_model=list[schemas.FaqOut])

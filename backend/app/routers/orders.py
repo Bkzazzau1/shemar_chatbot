@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 from .. import mailer, paystack, schemas
 from ..db import get_db
 from ..models import DeliveryZone, Order, OrderItem, Payment, Product
-from ..security import limit
+from ..models import Customer
+from ..security import current_customer, limit
 
 router = APIRouter()
 log = logging.getLogger("shemar")
@@ -48,7 +49,8 @@ def move_stock(db: Session, order: Order, back: bool) -> None:
 
 @router.post("/orders", response_model=schemas.OrderOut, status_code=201,
              dependencies=[Depends(limit("order", 10, 3600))])
-def create_order(body: schemas.OrderIn, background: BackgroundTasks, db: Session = Depends(get_db)):
+def create_order(body: schemas.OrderIn, background: BackgroundTasks, db: Session = Depends(get_db),
+                 customer: Customer | None = Depends(current_customer)):
     # Locked until the order is saved, so two customers cannot both buy the last one.
     products = {p.id: p for p in db.scalars(
         select(Product).where(Product.id.in_({item.product_id for item in body.items})).with_for_update())}
@@ -88,6 +90,7 @@ def create_order(body: schemas.OrderIn, background: BackgroundTasks, db: Session
     fee = zone.fee_kobo if zone else 0
     order = Order(
         reference="SHM-" + "".join(secrets.choice(ALPHABET) for _ in range(8)),
+        customer_id=customer.id if customer else None,
         customer_name=body.customer_name, email=str(body.email), phone=body.phone,
         address=body.address, note=body.note, items=items,
         delivery_zone=zone.name if zone else None, delivery_fee_kobo=fee,

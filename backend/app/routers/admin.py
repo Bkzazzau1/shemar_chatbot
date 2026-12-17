@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import gemini, mailer, paystack, schemas
 from ..config import get_settings
 from ..db import get_db
-from ..models import AdminUser, Conversation, DeliveryZone, Escalation, Faq, Feedback, Order, Product, Review
+from ..models import AdminUser, Conversation, Customer, DeliveryZone, Escalation, Faq, Feedback, Order, Product, Review
 from .orders import move_stock
 from .reviews import refresh_rating
 from ..security import hash_password, limiter, make_token, require_admin, verify_password
@@ -54,6 +54,7 @@ def summary(db: Session = Depends(get_db)):
         "products": count(db, Product, Product.active),
         "orders": count(db, Order),
         "reviews": count(db, Review),
+        "customers": count(db, Customer),
         "paid_orders": count(db, Order, Order.status != "pending_payment", Order.status != "cancelled"),
         "ai_answers": gemini.enabled(),
         "payments": paystack.enabled(),
@@ -271,6 +272,17 @@ def set_order_status(order_id: int, body: schemas.OrderStatusIn, db: Session = D
         row.paid_at = datetime.now(timezone.utc)
     db.commit()
     return row
+
+
+# Customer accounts
+
+@secured.get("/customers", response_model=list[schemas.AdminCustomerOut])
+def customers(limit: int = 200, db: Session = Depends(get_db)):
+    placed = dict(db.execute(select(Order.customer_id, func.count(Order.id))
+                             .where(Order.customer_id.is_not(None)).group_by(Order.customer_id)).all())
+    return [schemas.AdminCustomerOut(id=c.id, name=c.name, email=c.email, phone=c.phone,
+                                     created_at=c.created_at, orders=placed.get(c.id, 0))
+            for c in db.scalars(select(Customer).order_by(Customer.id.desc()).limit(page(limit)))]
 
 
 # Customer reviews

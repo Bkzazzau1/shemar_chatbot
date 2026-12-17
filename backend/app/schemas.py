@@ -235,6 +235,75 @@ class PaymentStatusOut(BaseModel):
     payment_status: str
 
 
+# Customer accounts
+
+Password = Annotated[str, StringConstraints(min_length=8, max_length=200)]
+Phone = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\+?[0-9 ()-]{7,30}$")]
+
+
+class RegisterIn(BaseModel):
+    name: Text(2, 120)
+    email: EmailStr
+    password: Password
+
+
+class CustomerLoginIn(BaseModel):
+    email: EmailStr
+    password: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+
+
+class ProfileIn(BaseModel):
+    name: Text(2, 120)
+    phone: Optional[Phone] = None
+    address: Optional[Text(5, 500)] = None
+
+
+class CustomerPasswordIn(BaseModel):
+    current_password: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+    new_password: Password
+
+
+class WishlistIn(BaseModel):
+    product_ids: Annotated[list[int], Field(max_length=200)]
+
+
+class ForgotIn(BaseModel):
+    email: EmailStr
+
+
+class ResetIn(BaseModel):
+    email: EmailStr
+    code: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[0-9]{6}$")]
+    new_password: Password
+
+
+class CustomerOut(Out):
+    name: str
+    email: str
+    phone: Optional[str]
+    address: Optional[str]
+    wishlist: list[int]
+
+    @field_validator("wishlist", mode="before")
+    @classmethod
+    def nothing_saved_yet(cls, value):
+        return value or []
+
+
+class CustomerTokenOut(BaseModel):
+    token: str
+    customer: CustomerOut
+
+
+class AdminCustomerOut(BaseModel):
+    id: int
+    name: str
+    email: str
+    phone: Optional[str]
+    created_at: datetime
+    orders: int
+
+
 class LoginIn(BaseModel):
     username: Text(1, 60)
     password: Annotated[str, StringConstraints(min_length=1, max_length=200)]

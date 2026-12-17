@@ -26,6 +26,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import dressImage from "./assets/product-dress.png";
 import handbagImage from "./assets/product-handbag.png";
 import heelsImage from "./assets/product-heels.png";
+import Account, { AccountContext } from "./Account.jsx";
 import Admin from "./Admin.jsx";
 import Checkout from "./Checkout.jsx";
 import Track from "./Track.jsx";
@@ -123,7 +124,7 @@ const seedProducts = [
 
 
 
-function Header({ cartCount, wishCount, page, onTryChatbot }) {
+function Header({ cartCount, wishCount, customer, page, onTryChatbot }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -166,6 +167,11 @@ function Header({ cartCount, wishCount, page, onTryChatbot }) {
           {wishCount > 0 && <span className="absolute -right-1.5 -top-1.5 rounded-full bg-[#D4AF37] px-1.5 text-[10px] font-bold leading-4 text-black">{wishCount}</span>}
         </a>
 
+        <a href="#account" aria-label={customer ? `Your account, signed in as ${customer.name}` : "Sign in or create an account"}
+          className={`flex shrink-0 items-center gap-2 rounded-full border border-[#D4AF37]/40 p-2.5 text-sm font-semibold text-[#D4AF37] transition hover:bg-[#D4AF37]/10 lg:px-4 ${page === "account" ? "bg-[#D4AF37]/15" : ""}`}>
+          <UserRound size={17} /> <span className="hidden max-w-[110px] truncate lg:inline">{customer ? customer.name.split(" ")[0] : "Sign in"}</span>
+        </a>
+
         <a href="#checkout" aria-label={`Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
           className="flex shrink-0 items-center gap-2 rounded-full border border-[#D4AF37]/40 px-3 py-2.5 text-sm font-semibold text-[#D4AF37] transition hover:bg-[#D4AF37]/10 sm:px-4">
           <ShoppingBag size={17} /> <span className="hidden sm:inline">Cart</span>
@@ -186,6 +192,7 @@ function Header({ cartCount, wishCount, page, onTryChatbot }) {
             <a href="#home" onClick={() => setOpen(false)}>Home</a>
             <a href="#products" onClick={() => setOpen(false)}>Collection</a>
             <button type="button" className="text-left" onClick={() => { setOpen(false); onTryChatbot(); }}>Support</button>
+            <a href="#account" onClick={() => setOpen(false)}>{customer ? "My account" : "Sign in"}</a>
             <a href="#wishlist" onClick={() => setOpen(false)}>Wishlist</a>
             <a href="#checkout" onClick={() => setOpen(false)}>Cart</a>
             <a href="#track" onClick={() => setOpen(false)}>Track order</a>
@@ -601,6 +608,38 @@ function Shop() {
   useEffect(() => {
     try { localStorage.setItem("shemar_wishlist", JSON.stringify(wished)); } catch { /* The wishlist then lasts until the page is reloaded. */ }
   }, [wished]);
+  // The signed-in customer. The token is kept in this browser so they stay signed in.
+  const [token, setToken] = useState(() => { try { return localStorage.getItem("shemar_customer_token") || ""; } catch { return ""; } });
+  const [customer, setCustomer] = useState(null);
+  const pushed = useRef(null);  // The wishlist last sent to the account, as text; null until the two are merged.
+  const keepToken = (value) => {
+    try { if (value) localStorage.setItem("shemar_customer_token", value); else localStorage.removeItem("shemar_customer_token"); } catch { /* Signed in until the page is reloaded. */ }
+    setToken(value);
+  };
+  const account = {
+    customer, token: customer ? token : "", setCustomer,
+    signIn: (result) => { pushed.current = null; keepToken(result.token); setCustomer(result.customer); },
+    // The wishlist is in the account, so it is cleared here for whoever uses this browser next.
+    signOut: () => { pushed.current = null; keepToken(""); setCustomer(null); setWished([]); },
+  };
+  useEffect(() => {
+    if (!token || customer) return;
+    api.account(token).then(setCustomer).catch((error) => { if (error.status === 401) keepToken(""); });
+  }, [token]);
+  // On sign-in the pieces saved in this browser join the account's; after that every change is sent.
+  useEffect(() => {
+    if (!customer) return;
+    const send = (list) => {
+      const ids = list.map(Number).filter(Number.isInteger);
+      pushed.current = JSON.stringify(ids);
+      api.saveWishlist(token, ids).catch(() => { pushed.current = "retry"; });
+    };
+    if (pushed.current === null) {
+      const merged = [...new Set([...customer.wishlist.map(String), ...wished])];
+      setWished(merged);
+      send(merged);
+    } else if (pushed.current !== JSON.stringify(wished.map(Number).filter(Number.isInteger))) send(wished);
+  }, [customer?.email, wished]);
   // Paystack sends the customer back to the site with ?reference=... in the address.
   const [paymentReference, setPaymentReference] = useState(
     () => new URLSearchParams(window.location.search).get("reference") || ""
@@ -610,6 +649,7 @@ function Shop() {
       : window.location.hash === "#checkout" ? "checkout"
         : window.location.hash === "#track" ? "track"
         : window.location.hash === "#wishlist" ? "wishlist"
+        : window.location.hash === "#account" ? "account"
         : window.location.hash.startsWith("#product-") ? "product" : "store"
   );
   const productFromAddress = () => window.location.hash.replace("#product-", "");
@@ -679,13 +719,16 @@ function Shop() {
   const wishCount = products.filter((product) => wish.has(product.id)).length;
 
   return (
+    <AccountContext.Provider value={account}>
     <WishContext.Provider value={wish}>
     <div className="min-h-screen bg-black text-white">
-      <Header cartCount={cartCount} wishCount={wishCount} page={page} onTryChatbot={() => setChatOpen(true)} />
+      <Header cartCount={cartCount} wishCount={wishCount} customer={customer} page={page} onTryChatbot={() => setChatOpen(true)} />
       {page === "admin" ? (
         <Admin onFaqsChanged={loadFaqs} onProductsChanged={loadProducts} />
       ) : page === "track" ? (
         <Track onTryChatbot={() => setChatOpen(true)} />
+      ) : page === "account" ? (
+        <Account onTryChatbot={() => setChatOpen(true)} />
       ) : page === "wishlist" ? (
         <Wishlist products={products} />
       ) : page === "checkout" ? (
@@ -722,5 +765,6 @@ function Shop() {
       <ChatbotWidget open={chatOpen} setOpen={setChatOpen} faqs={faqs} products={products} />
     </div>
     </WishContext.Provider>
+    </AccountContext.Provider>
   );
 }

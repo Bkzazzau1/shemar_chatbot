@@ -1,5 +1,6 @@
 import { Minus, Plus, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
+import { AccountContext } from "./Account.jsx";
 import { api, cartLine, formatNaira, optionsLabel, stockLeft } from "./api.js";
 
 const ORDER_KEY = "shemar_last_order";
@@ -62,6 +63,12 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [form, setForm] = useState({ customer_name: "", email: "", phone: "", address: "", note: "" });
+  const account = useContext(AccountContext);
+  // A signed-in customer's saved details fill the boxes they have not typed in.
+  useEffect(() => {
+    const c = account.customer;
+    if (c) setForm((x) => ({ ...x, customer_name: x.customer_name || c.name, email: x.email || c.email, phone: x.phone || c.phone || "", address: x.address || c.address || "" }));
+  }, [account.customer]);
 
   const saveOrder = (value) => {
     try {
@@ -144,7 +151,13 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
         address: form.address.trim(), note: form.note.trim() || null,
         delivery_zone_id: zone ? zone.id : null,
         items: lines.map(({ product, quantity, size, color }) => ({ product_id: product.id, quantity, size, color })),
-      });
+      }, account.token || undefined);
+      // First order with an account: keep the phone and address for next time.
+      if (account.customer && (!account.customer.phone || !account.customer.address)) {
+        api.saveProfile(account.token, {
+          name: account.customer.name, phone: account.customer.phone || form.phone.trim(), address: account.customer.address || form.address.trim(),
+        }).then(account.setCustomer).catch(() => {});
+      }
       const saved = { reference: placed.reference, email: form.email.trim(), phone: form.phone.trim(),
         total_kobo: placed.total_kobo, status: placed.status,
         delivery_zone: placed.delivery_zone, delivery_fee_kobo: placed.delivery_fee_kobo };
@@ -236,6 +249,11 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
 
         <form onSubmit={submit} className={`${panel} space-y-4`}>
           <h3 className="text-lg font-bold">Delivery details</h3>
+          <p className="text-xs leading-5 text-neutral-400">
+            {account.customer
+              ? <>Signed in as {account.customer.email}. This order will be kept in <a className="text-[#D4AF37] underline" href="#account">your account</a>.</>
+              : <><a className="text-[#D4AF37] underline" href="#account">Sign in or create an account</a> to keep your orders in one place. You can also order without one.</>}
+          </p>
           {field("customer_name", "Full name", { autoComplete: "name", minLength: 2, maxLength: 120 })}
           {field("phone", "Phone number", { type: "tel", autoComplete: "tel", pattern: "\\+?[0-9 ()\\-]{7,30}", title: "Enter a phone number, for example 0801 234 5678", maxLength: 30 })}
           {field("email", "Email", { type: "email", autoComplete: "email", maxLength: 200 })}

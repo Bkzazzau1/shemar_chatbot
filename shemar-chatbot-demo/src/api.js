@@ -80,7 +80,19 @@ export const api = {
 
   config: () => request("/config"),
   deliveryZones: () => request("/delivery-zones"),
-  createOrder: (body) => request("/orders", { method: "POST", body }),
+  // token: the signed-in customer's, so the order shows in their account. Optional.
+  createOrder: (body, token) => request("/orders", { method: "POST", body, token }),
+
+  register: (body) => request("/account/register", { method: "POST", body }),
+  customerLogin: (email, password) => request("/account/login", { method: "POST", body: { email, password } }),
+  account: (token) => request("/account", { token }),
+  saveProfile: (token, body) => request("/account", { method: "PUT", token, body }),
+  customerPassword: (token, current_password, new_password) =>
+    request("/account/password", { method: "POST", token, body: { current_password, new_password } }),
+  saveWishlist: (token, product_ids) => request("/account/wishlist", { method: "PUT", token, body: { product_ids } }),
+  myOrders: (token) => request("/account/orders", { token }),
+  forgotPassword: (email) => request("/account/forgot", { method: "POST", body: { email } }),
+  resetPassword: (body) => request("/account/reset", { method: "POST", body }),
   getOrder: (reference, email) =>
     request(`/orders/${encodeURIComponent(reference)}?email=${encodeURIComponent(email)}`),
   payOrder: (reference, email) =>

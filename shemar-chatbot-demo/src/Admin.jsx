@@ -12,7 +12,7 @@ const ORDER_STATUSES = {
 };
 const VIEWS = {
   FAQs: "faqs", Conversations: "conversations", Feedback: "feedback",
-  "Support requests": "escalations", Products: "products", Delivery: "delivery-zones", Orders: "orders", Reviews: "reviews",
+  "Support requests": "escalations", Products: "products", Delivery: "delivery-zones", Orders: "orders", Reviews: "reviews", Customers: "customers",
 };
 const MIN_SPIN_PHOTOS = 4;
 const MAX_SPIN_PHOTOS = 72;
@@ -272,7 +272,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
   const tiles = summary ? [
     ["Conversations", summary.conversations], ["FAQs", summary.faqs], ["Feedback", summary.feedback],
     ["Pending support requests", summary.pending_escalations], ["Products on sale", summary.products],
-    ["Orders", summary.orders], ["Reviews", summary.reviews],
+    ["Orders", summary.orders], ["Reviews", summary.reviews], ["Customer accounts", summary.customers],
   ] : [];
 
   return <section id="admin" className="min-h-[calc(100vh-81px)] bg-[#070707] py-16 text-white">
@@ -464,6 +464,11 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
               onChange={async (e) => { await run(() => api.setOrderStatus(token, row.id, e.target.value)); await load(); }}>
               {Object.entries(ORDER_STATUSES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
+          </>}
+          {view === "Customers" && <>
+            <h3 className="font-bold text-[#D4AF37]">{row.name}</h3>
+            <p className="mt-1 text-xs text-neutral-400">Joined {new Date(row.created_at).toLocaleDateString()} · {row.orders} {row.orders === 1 ? "order" : "orders"} placed while signed in</p>
+            <p className="mt-2"><a className="underline" href={`mailto:${row.email}`}>{row.email}</a>{row.phone && ` · ${row.phone}`}</p>
           </>}
           {view === "Reviews" && <>
             <h3 className="font-bold text-[#D4AF37]">{row.product_name}</h3>

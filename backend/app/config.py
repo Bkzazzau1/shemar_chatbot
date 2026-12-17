@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./shemar-dev.db"
     jwt_secret: str = ""
     token_hours: int = 12
+    customer_token_days: int = 30
     cors_origins: str = "http://localhost:5173"
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.5-flash-lite"
