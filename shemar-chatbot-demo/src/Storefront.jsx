@@ -1,8 +1,8 @@
 // The shop's home page and product view: pieces hang on a gold rail, and selecting one
 // brings it forward with its details.
 import { motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Minus, Plus, Search, Star, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Heart, Minus, Plus, Search, Star, X } from "lucide-react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { soldOut as isSoldOut, stockLeft } from "./api.js";
 import Reviews from "./Reviews.jsx";
 
@@ -158,15 +158,56 @@ function Hook() {
   </svg>;
 }
 
+// The customer's wishlist: { has(id), toggle(product) }. Provided by the shop (App.jsx).
+export const WishContext = createContext({ has: () => false, toggle: () => {} });
+
+// The heart that saves a piece to the wishlist, or takes it off.
+function WishButton({ product, className = "" }) {
+  const wish = useContext(WishContext);
+  const saved = wish.has(product.id);
+  return <button type="button" aria-pressed={saved} onClick={() => wish.toggle(product)} className={`shemar-heart ${className}`}
+    aria-label={saved ? `Remove ${product.name} from your wishlist` : `Save ${product.name} to your wishlist`}>
+    <Heart size={16} className={saved ? "fill-[#D4AF37]" : ""} />
+  </button>;
+}
+
 function Hung({ product, hook = true }) {
-  return <a href={`#product-${product.id}`} className="shemar-hung" aria-label={`${product.name}, ${product.price}`}>
-    {hook && <Hook />}
-    <span className="shemar-piece"><Piece product={product} /></span>
-    <span className="mt-4 block text-xs font-semibold uppercase tracking-[0.14em] text-[#EDE6D6] sm:text-sm">{product.name}</span>
-    <span className="mt-1.5 block text-sm text-[#D4AF37] sm:text-base">
-      {product.price}{isSoldOut(product) && <span className="text-neutral-500"> · Out of stock</span>}
-    </span>
-  </a>;
+  return <span className="shemar-hung-wrap">
+    <a href={`#product-${product.id}`} className="shemar-hung" aria-label={`${product.name}, ${product.price}`}>
+      {hook && <Hook />}
+      <span className="shemar-piece"><Piece product={product} /></span>
+      <span className="mt-4 block text-xs font-semibold uppercase tracking-[0.14em] text-[#EDE6D6] sm:text-sm">{product.name}</span>
+      <span className="mt-1.5 block text-sm text-[#D4AF37] sm:text-base">
+        {product.price}{isSoldOut(product) && <span className="text-neutral-500"> · Out of stock</span>}
+      </span>
+    </a>
+    <WishButton product={product} className="shemar-heart-corner" />
+  </span>;
+}
+
+// The pieces the customer has saved, kept in this browser.
+export function Wishlist({ products }) {
+  const wish = useContext(WishContext);
+  const saved = products.filter((product) => wish.has(product.id));
+  return <section id="wishlist" className="min-h-[70vh] px-5 pb-20 pt-10 sm:px-8">
+    <div className="mx-auto max-w-6xl">
+      <a href="#products" className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-400 transition hover:text-[#D4AF37]">
+        <ArrowLeft size={14} /> The collection
+      </a>
+      <p className="mt-8 text-[11px] font-semibold uppercase tracking-[0.35em] text-[#D4AF37]">Your wishlist</p>
+      <h2 className="shemar-display mt-3 text-4xl font-medium text-[#FBF5E9] sm:text-5xl">{saved.length ? "Pieces you saved" : "Nothing saved yet"}</h2>
+      <p className="mt-4 max-w-xl text-sm leading-7 text-neutral-400">
+        {saved.length
+          ? "Saved on this phone or computer only. Press the heart on a piece to take it off the list."
+          : "Press the heart on any piece to keep it here for later. Your wishlist is saved on this phone or computer."}
+      </p>
+      {saved.length > 0
+        ? <div className="mt-12 grid grid-cols-2 gap-x-4 gap-y-12 md:grid-cols-4">
+          {saved.map((product) => <Hung key={product.id} product={product} hook={false} />)}
+        </div>
+        : <a href="#products" className="mt-8 inline-block border-b border-[#D4AF37] pb-1 text-xs font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">View the collection</a>}
+    </div>
+  </section>;
 }
 
 export function Home({ products, onTryChatbot }) {
@@ -247,6 +288,15 @@ export function Home({ products, onTryChatbot }) {
       </div>
     </section>
   </>;
+}
+
+function SaveForLater({ product }) {
+  const wish = useContext(WishContext);
+  const saved = wish.has(product.id);
+  return <button type="button" aria-pressed={saved} onClick={() => wish.toggle(product)}
+    className="mt-3 flex w-full items-center justify-center gap-2 border border-white/25 px-6 py-4 text-xs font-semibold uppercase tracking-[0.22em] text-neutral-200 transition hover:border-[#D4AF37] hover:text-[#D4AF37]">
+    <Heart size={14} className={saved ? "fill-[#D4AF37] text-[#D4AF37]" : ""} /> {saved ? "Saved to wishlist" : "Add to wishlist"}
+  </button>;
 }
 
 export function ProductView({ products, productId, onAddToCart, onTryChatbot, onReviewed }) {
@@ -372,6 +422,7 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot, on
             {left === 0 && !isSoldOut(product) ? "Sold out in this choice" : soldOut ? "Out of stock" : "Add to cart"}
           </button>
           <a href="#checkout" className="mt-3 block w-full border border-white/25 px-6 py-4 text-center text-xs font-semibold uppercase tracking-[0.22em] text-neutral-200 transition hover:border-[#D4AF37] hover:text-[#D4AF37]">View cart</a>
+          <SaveForLater product={product} />
           <button type="button" onClick={onTryChatbot} className="mt-5 text-xs text-neutral-400 underline underline-offset-4 hover:text-[#D4AF37]">Ask about this piece</button>
         </motion.div>
       </div>

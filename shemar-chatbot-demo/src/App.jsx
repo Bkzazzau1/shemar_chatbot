@@ -5,6 +5,7 @@ import {
     ChevronDown,
     Crown,
     Gem,
+    Heart,
     LayoutDashboard,
     Menu,
     MessageCircle,
@@ -28,7 +29,7 @@ import heelsImage from "./assets/product-heels.png";
 import Admin from "./Admin.jsx";
 import Checkout from "./Checkout.jsx";
 import Track from "./Track.jsx";
-import { Home, ProductView } from "./Storefront.jsx";
+import { Home, ProductView, WishContext, Wishlist } from "./Storefront.jsx";
 import { api, cartKey, chatSessionId, formatNaira, optionsLabel, soldOut, stockLeft } from "./api.js";
 import { answerCustomer } from "./chatEngine.js";
 import { knowledgeBase } from "./knowledgeBase.js";
@@ -122,7 +123,7 @@ const seedProducts = [
 
 
 
-function Header({ cartCount, page, onTryChatbot }) {
+function Header({ cartCount, wishCount, page, onTryChatbot }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -158,13 +159,21 @@ function Header({ cartCount, page, onTryChatbot }) {
           </a>
         </nav>
 
+        <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
+        <a href="#wishlist" aria-label={`Wishlist, ${wishCount} ${wishCount === 1 ? "piece" : "pieces"}`}
+          className={`relative flex shrink-0 items-center rounded-full border border-[#D4AF37]/40 p-2.5 text-[#D4AF37] transition hover:bg-[#D4AF37]/10 ${page === "wishlist" ? "bg-[#D4AF37]/15" : ""}`}>
+          <Heart size={17} className={wishCount > 0 ? "fill-[#D4AF37]" : ""} />
+          {wishCount > 0 && <span className="absolute -right-1.5 -top-1.5 rounded-full bg-[#D4AF37] px-1.5 text-[10px] font-bold leading-4 text-black">{wishCount}</span>}
+        </a>
+
         <a href="#checkout" aria-label={`Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
-          className="ml-auto flex shrink-0 items-center gap-2 rounded-full border border-[#D4AF37]/40 px-3 py-2.5 text-sm font-semibold text-[#D4AF37] transition hover:bg-[#D4AF37]/10 sm:px-4 md:ml-0">
+          className="flex shrink-0 items-center gap-2 rounded-full border border-[#D4AF37]/40 px-3 py-2.5 text-sm font-semibold text-[#D4AF37] transition hover:bg-[#D4AF37]/10 sm:px-4">
           <ShoppingBag size={17} /> <span className="hidden sm:inline">Cart</span>
           {cartCount > 0 && (
             <span className="rounded-full bg-[#D4AF37] px-2 py-0.5 text-xs text-black">{cartCount}</span>
           )}
         </a>
+        </div>
 
         <button aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open} className="shrink-0 rounded-xl border border-[#D4AF37]/25 p-2 text-[#D4AF37] md:hidden" onClick={() => setOpen(!open)}>
           {open ? <X /> : <Menu />}
@@ -177,6 +186,7 @@ function Header({ cartCount, page, onTryChatbot }) {
             <a href="#home" onClick={() => setOpen(false)}>Home</a>
             <a href="#products" onClick={() => setOpen(false)}>Collection</a>
             <button type="button" className="text-left" onClick={() => { setOpen(false); onTryChatbot(); }}>Support</button>
+            <a href="#wishlist" onClick={() => setOpen(false)}>Wishlist</a>
             <a href="#checkout" onClick={() => setOpen(false)}>Cart</a>
             <a href="#track" onClick={() => setOpen(false)}>Track order</a>
           </div>
@@ -584,6 +594,13 @@ function Shop() {
     else delete next[key];
     return next;
   });
+  // Wishlist: ids of the pieces the customer saved, kept in this browser like the cart.
+  const [wished, setWished] = useState(() => {
+    try { const saved = JSON.parse(localStorage.getItem("shemar_wishlist") || "[]"); return Array.isArray(saved) ? saved.map(String) : []; } catch { return []; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem("shemar_wishlist", JSON.stringify(wished)); } catch { /* The wishlist then lasts until the page is reloaded. */ }
+  }, [wished]);
   // Paystack sends the customer back to the site with ?reference=... in the address.
   const [paymentReference, setPaymentReference] = useState(
     () => new URLSearchParams(window.location.search).get("reference") || ""
@@ -592,6 +609,7 @@ function Shop() {
     window.location.hash === "#admin" ? "admin"
       : window.location.hash === "#checkout" ? "checkout"
         : window.location.hash === "#track" ? "track"
+        : window.location.hash === "#wishlist" ? "wishlist"
         : window.location.hash.startsWith("#product-") ? "product" : "store"
   );
   const productFromAddress = () => window.location.hash.replace("#product-", "");
@@ -646,13 +664,30 @@ function Shop() {
     window.setTimeout(() => setCartNotice(""), 2200);
   };
 
+  const wish = {
+    has: (id) => wished.includes(String(id)),
+    toggle: (product) => {
+      const id = String(product.id);
+      const saved = wished.includes(id);
+      // From the latest list, so two quick presses both count.
+      setWished((current) => (current.includes(id) ? current.filter((other) => other !== id) : [...current, id]));
+      setCartNotice(saved ? `${product.name} removed from your wishlist` : `${product.name} saved to your wishlist`);
+      window.setTimeout(() => setCartNotice(""), 2200);
+    },
+  };
+  // Only pieces still in the collection are counted.
+  const wishCount = products.filter((product) => wish.has(product.id)).length;
+
   return (
+    <WishContext.Provider value={wish}>
     <div className="min-h-screen bg-black text-white">
-      <Header cartCount={cartCount} page={page} onTryChatbot={() => setChatOpen(true)} />
+      <Header cartCount={cartCount} wishCount={wishCount} page={page} onTryChatbot={() => setChatOpen(true)} />
       {page === "admin" ? (
         <Admin onFaqsChanged={loadFaqs} onProductsChanged={loadProducts} />
       ) : page === "track" ? (
         <Track onTryChatbot={() => setChatOpen(true)} />
+      ) : page === "wishlist" ? (
+        <Wishlist products={products} />
       ) : page === "checkout" ? (
         <Checkout products={products} cart={cart} setQuantity={setQuantity} clearCart={() => setCart({})}
           paymentReference={paymentReference}
@@ -686,5 +721,6 @@ function Shop() {
       )}
       <ChatbotWidget open={chatOpen} setOpen={setChatOpen} faqs={faqs} products={products} />
     </div>
+    </WishContext.Provider>
   );
 }

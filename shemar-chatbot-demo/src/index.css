@@ -300,3 +300,21 @@ a, button, input, textarea, select { -webkit-tap-highlight-color: transparent; }
 /* A product's description: the shop's own line breaks are kept. */
 .shemar-about p { white-space: pre-line; overflow-wrap: anywhere; }
 .shemar-about p + p { margin-top: .8em; }
+
+/* The wishlist heart on a hung piece sits at its top corner, outside the link. */
+.shemar-hung-wrap { position: relative; display: block; }
+.shemar-heart {
+  display: flex;
+  height: 36px;
+  width: 36px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid rgba(212,175,55,.4);
+  background: rgba(8,8,7,.8);
+  color: #d4af37;
+  transition: background .2s ease, transform .2s ease;
+}
+.shemar-heart:hover { background: rgba(212,175,55,.18); }
+.shemar-heart:active { transform: scale(.9); }
+.shemar-heart-corner { position: absolute; top: 6px; right: 6px; z-index: 3; }
