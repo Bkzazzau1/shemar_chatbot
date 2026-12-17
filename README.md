@@ -1,6 +1,6 @@
-# Shemar Collection
+# Shemar Collections
 
-The Shemar Collection shop and its customer-service chatbot, live at https://shemar.store.
+The Shemar Collections shop and its customer-service chatbot, live at https://shemar.store.
 
 | Part | Folder | Runs at |
 |---|---|---|

@@ -1,7 +1,7 @@
-# Shemar Collection API: api.shemar.store -> nginx -> 127.0.0.1:8040.
+# Shemar Collections API: api.shemar.store -> nginx -> 127.0.0.1:8040.
 # Installed as /etc/systemd/system/shemar-api.service.
 [Unit]
-Description=Shemar Collection API (api.shemar.store)
+Description=Shemar Collections API (api.shemar.store)
 After=network-online.target postgresql.service
 Wants=network-online.target
 

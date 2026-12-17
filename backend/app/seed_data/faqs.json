@@ -8,7 +8,7 @@
    "good morning",
    "good afternoon"
   ],
-  "answer": "Hello! Welcome to Shemar Collection. I can help you with products, delivery, payment, returns, order tracking and customer support."
+  "answer": "Hello! Welcome to Shemar Collections. I can help you with products, delivery, payment, returns, order tracking and customer support."
  },
  {
   "intent": "delivery_fee",
@@ -49,7 +49,7 @@
    "usa",
    "ghana"
   ],
-  "answer": "Shemar Collection currently delivers within Nigeria. For delivery outside Nigeria, please contact customer support so we can confirm options and costs for your country."
+  "answer": "Shemar Collections currently delivers within Nigeria. For delivery outside Nigeria, please contact customer support so we can confirm options and costs for your country."
  },
  {
   "intent": "delivery",
@@ -65,7 +65,7 @@
    "send",
    "waybill"
   ],
-  "answer": "Shemar Collection offers delivery to major locations in Nigeria including Kaduna, Abuja, Lagos, Kano and other cities. Delivery time depends on the customer’s location and selected delivery option."
+  "answer": "Shemar Collections offers delivery to major locations in Nigeria including Kaduna, Abuja, Lagos, Kano and other cities. Delivery time depends on the customer’s location and selected delivery option."
  },
  {
   "intent": "payment",
@@ -171,7 +171,7 @@
    "coupon",
    "cheaper"
   ],
-  "answer": "Shemar Collection offers discounts during selected promotions and seasonal sales. Follow our updates or contact customer support to learn about current offers."
+  "answer": "Shemar Collections offers discounts during selected promotions and seasonal sales. Follow our updates or contact customer support to learn about current offers."
  },
  {
   "intent": "store_location",
@@ -183,7 +183,7 @@
    "physical shop",
    "physical"
   ],
-  "answer": "You can contact Shemar Collection customer support for our current store address and directions before visiting the physical shop."
+  "answer": "You can contact Shemar Collections customer support for our current store address and directions before visiting the physical shop."
  },
  {
   "intent": "business_hours",
@@ -336,7 +336,7 @@
    "clothes",
    "available"
   ],
-  "answer": "Shemar Collection specializes in women’s fashion items such as luxury dresses, gowns, scarves, handbags, abayas, kaftans, corporate wear, heels and fashion accessories."
+  "answer": "Shemar Collections specializes in women’s fashion items such as luxury dresses, gowns, scarves, handbags, abayas, kaftans, corporate wear, heels and fashion accessories."
  },
  {
   "intent": "support",
@@ -349,7 +349,7 @@
    "phone",
    "whatsapp"
   ],
-  "answer": "You can contact Shemar Collection support through WhatsApp, phone call, or the customer support form on the website. A human support officer can assist when the chatbot cannot resolve the issue."
+  "answer": "You can contact Shemar Collections support through WhatsApp, phone call, or the customer support form on the website. A human support officer can assist when the chatbot cannot resolve the issue."
  },
  {
   "intent": "account_access",
@@ -381,7 +381,7 @@
    "bye",
    "goodbye"
   ],
-  "answer": "You are welcome! Thank you for shopping with Shemar Collection. Ask me anything else at any time."
+  "answer": "You are welcome! Thank you for shopping with Shemar Collections. Ask me anything else at any time."
  },
  {
   "intent": "service_information",
@@ -638,7 +638,7 @@
    "3xl",
    "small size"
   ],
-  "answer": "Shemar Collection aims to offer styles for a range of body types. Send your bust, waist and hip measurements to customer support and they can confirm which sizes or alterations are available."
+  "answer": "Shemar Collections aims to offer styles for a range of body types. Send your bust, waist and hip measurements to customer support and they can confirm which sizes or alterations are available."
  },
  {
   "intent": "modest_wear",
@@ -728,7 +728,7 @@
    "follow you",
    "newsletter"
   ],
-  "answer": "Shemar Collection shares new arrivals and promotions on social media. Use only the shop's verified pages, and never send payment to an account you cannot verify."
+  "answer": "Shemar Collections shares new arrivals and promotions on social media. Use only the shop's verified pages, and never send payment to an account you cannot verify."
  },
  {
   "intent": "leave_review",

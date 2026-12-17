@@ -404,7 +404,7 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot, on
   };
   // The message a customer sends the shop on WhatsApp: the piece, their choices and a link back to it.
   const orderMessage = () => [
-    "Hello Shemar Collection, I would like to order:",
+    "Hello Shemar Collections, I would like to order:",
     `*${product.name}* (${product.price})`,
     size && `Size: ${size}`,
     color && `Colour: ${color}`,
@@ -484,7 +484,7 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot, on
             {product.description.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
           </div>}
           <ul className="mt-6 space-y-2 text-sm leading-6 text-neutral-400">
-            <li>Shemar Collection</li>
+            <li>Shemar Collections</li>
             {product.rating != null && product.review_count > 0 && <li><a href="#reviews" onClick={(event) => { event.preventDefault(); document.getElementById("reviews")?.scrollIntoView({ behavior: "smooth" }); }}
               className="flex items-center gap-1.5 hover:text-[#D4AF37]"><Star size={13} className="fill-[#D4AF37] text-[#D4AF37]" /> {product.rating} · {product.review_count} {product.review_count === 1 ? "review" : "reviews"}</a></li>}
             <li>{soldOut ? "Currently out of stock" : "In stock"}</li>

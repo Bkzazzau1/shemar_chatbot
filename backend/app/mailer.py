@@ -45,10 +45,10 @@ def send(subject: str, body: str, reply_to: str | None = None, to: str | None = 
 def reset_code(to: str, name: str, code: str) -> None:
     """Runs in the background; a mail problem is logged, not shown to the customer."""
     try:
-        send("Your Shemar Collection password reset code",
+        send("Your Shemar Collections password reset code",
              f"Hello {name},\n\nYour password reset code is: {code}\n\n"
              "It works for 20 minutes. If you did not ask for it, ignore this email; your password is unchanged.\n\n"
-             "Shemar Collection", to=to)
+             "Shemar Collections", to=to)
     except Exception as error:
         log.warning("Could not send a password reset code: %s", error)
 

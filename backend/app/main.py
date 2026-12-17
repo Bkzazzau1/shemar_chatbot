@@ -56,7 +56,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Shemar Collection API",
+    title="Shemar Collections API",
     lifespan=lifespan,
     docs_url="/docs" if settings.docs else None,
     redoc_url=None,

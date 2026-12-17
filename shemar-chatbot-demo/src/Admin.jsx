@@ -162,7 +162,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
 
   const intro = <>
     <a href={shopUrl} className="mb-6 inline-flex items-center gap-2 text-sm text-neutral-400 hover:text-[#D4AF37]">← Back to store</a>
-    <p className="font-semibold uppercase tracking-wider text-[#D4AF37]">Shemar Collection</p>
+    <p className="font-semibold uppercase tracking-wider text-[#D4AF37]">Shemar Collections</p>
     <h2 className="mt-3 text-3xl font-black">Shop administration</h2>
   </>;
 

@@ -19,7 +19,7 @@ def test_email() -> None:
     if not mailer.enabled():
         sys.exit("Order alerts are off: set SHEMAR_SMTP_HOST and SHEMAR_ORDER_ALERT_TO.")
     mailer.send("Shemar order alerts are working",
-                "This is a test message from the Shemar Collection website.\n"
+                "This is a test message from the Shemar Collections website.\n"
                 "You will get an email like this whenever an order is placed.")
     print("Test email sent.")
 

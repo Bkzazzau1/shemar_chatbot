@@ -40,7 +40,7 @@ function OrderPanel({ order, payments, paymentFailed, busy, onPay, onDismiss }) 
         ? "The payment was not completed, so you have not been charged for this order. You can try again."
         : "Your order is saved. Pay now to confirm it.")}
       {pending && payments === false && `Thank you! The Shemar team will contact you on ${order.phone} to arrange payment${order.delivery_zone ? "" : " and delivery"}.`}
-      {!pending && order.status !== "paid" && "Thank you for shopping with Shemar Collection."}
+      {!pending && order.status !== "paid" && "Thank you for shopping with Shemar Collections."}
     </p>
     <p className="mt-2 text-xs text-neutral-500">Keep the order reference; quote it if you contact us.</p>
     <div className="mt-4 flex flex-wrap gap-3">
@@ -213,7 +213,7 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
   return <section id="checkout" className="min-h-[calc(100vh-81px)] bg-[#070707] py-16 text-white">
     <div className="mx-auto max-w-5xl px-4">
       <a href="#products" className="mb-6 inline-flex items-center gap-2 text-sm text-neutral-400 hover:text-[#D4AF37]">← Back to store</a>
-      <p className="font-semibold uppercase tracking-wider text-[#D4AF37]">Shemar Collection</p>
+      <p className="font-semibold uppercase tracking-wider text-[#D4AF37]">Shemar Collections</p>
       <h2 className="mt-3 text-3xl font-black">Your cart</h2>
 
       {checking && <p className="mt-6 text-sm text-neutral-300" role="status">Checking your payment…</p>}

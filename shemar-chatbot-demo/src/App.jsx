@@ -131,12 +131,12 @@ function Header({ cartCount, wishCount, customer, page, onTryChatbot }) {
   return (
     <header className="shemar-header sticky top-0 z-40 border-b border-[#D4AF37]/20 bg-black/90 text-white backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6 md:py-3.5">
-        <a href="#home" className="flex min-w-0 flex-1 items-center gap-3 md:flex-none" aria-label="Shemar Collection, home">
+        <a href="#home" className="flex min-w-0 flex-1 items-center gap-3 md:flex-none" aria-label="Shemar Collections, home">
           <img src="/logo-mark.png" alt="" width="48" height="48" className="shemar-logo h-11 w-11 shrink-0 md:h-12 md:w-12" />
 
           <div className="min-w-0">
-            <h1 className="truncate text-xl font-black tracking-tight text-white">
-              Shemar Collection
+            <h1 className="truncate text-lg font-black tracking-tight text-white min-[360px]:text-xl">
+              Shemar Collections
             </h1>
             <p className="truncate text-xs text-[#D4AF37]">
               Premium fashion • Thoughtful service
@@ -217,7 +217,7 @@ const productImages = { dress: dressImage, handbag: handbagImage, heels: heelsIm
 
 const welcomeMessage = {
   sender: "bot",
-  text: "Hello! Welcome to Shemar Collection. Looking for a style, checking delivery, or need help with an order? Tell me what you need, or choose a question below.",
+  text: "Hello! Welcome to Shemar Collections. Looking for a style, checking delivery, or need help with an order? Tell me what you need, or choose a question below.",
   intent: "greeting",
 };
 
@@ -576,7 +576,7 @@ function ConsoleApp() {
           <div className="flex min-w-0 items-center gap-3">
             <img src="/logo-mark.png" alt="" width="48" height="48" className="shemar-logo h-12 w-12 shrink-0" />
             <div className="min-w-0">
-              <h1 className="truncate text-xl font-black tracking-tight text-white">Shemar Collection</h1>
+              <h1 className="truncate text-xl font-black tracking-tight text-white">Shemar Collections</h1>
               <p className="truncate text-xs text-[#D4AF37]">Admin console</p>
             </div>
           </div>
@@ -759,7 +759,7 @@ function Shop() {
 
       <footer className="border-t border-[#D4AF37]/20 bg-black px-4 py-10 text-center text-sm text-neutral-500">
         <p>
-          © 2026 Shemar Collection. All rights reserved.
+          © 2026 Shemar Collections. All rights reserved.
         </p>
       </footer>
 

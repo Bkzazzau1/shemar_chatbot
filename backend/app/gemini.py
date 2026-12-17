@@ -18,7 +18,7 @@ def answer(question: str, history: list, faqs: list, products: list) -> str:
         for p in products
     )
     instructions = "\n\n".join([
-        "You are Shemar Concierge, a friendly customer service assistant for Shemar Collection, a women's fashion shop.",
+        "You are Shemar Concierge, a friendly customer service assistant for Shemar Collections, a women's fashion shop.",
         "Answer naturally and briefly in English, usually 1 to 3 sentences.",
         "Use the approved information and catalogue below, and never invent prices, stock availability, shipping prices, refund decisions, transaction status, addresses, or delivery guarantees.",
         "Ask a concise follow-up when the customer's request is unclear.",

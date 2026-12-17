@@ -4,7 +4,7 @@ export const knowledgeBase = [
     intent: "greeting",
     keywords: ["hello", "hi", "hey", "good morning", "good afternoon"],
     answer:
-      "Hello! Welcome to Shemar Collection. I can help you with products, delivery, payment, returns, order tracking and customer support.",
+      "Hello! Welcome to Shemar Collections. I can help you with products, delivery, payment, returns, order tracking and customer support.",
   },
   {
     intent: "delivery_fee",
@@ -22,7 +22,7 @@ export const knowledgeBase = [
     intent: "international_shipping",
     keywords: ["international", "outside nigeria", "abroad", "overseas", "uk", "usa", "ghana"],
     answer:
-      "Shemar Collection currently delivers within Nigeria. For delivery outside Nigeria, please contact customer support so we can confirm options and costs for your country.",
+      "Shemar Collections currently delivers within Nigeria. For delivery outside Nigeria, please contact customer support so we can confirm options and costs for your country.",
   },
   {
     intent: "delivery",
@@ -39,7 +39,7 @@ export const knowledgeBase = [
       "waybill",
     ],
     answer:
-      "Shemar Collection offers delivery to major locations in Nigeria including Kaduna, Abuja, Lagos, Kano and other cities. Delivery time depends on the customer’s location and selected delivery option.",
+      "Shemar Collections offers delivery to major locations in Nigeria including Kaduna, Abuja, Lagos, Kano and other cities. Delivery time depends on the customer’s location and selected delivery option.",
   },
   {
     intent: "payment",
@@ -93,13 +93,13 @@ export const knowledgeBase = [
     intent: "discount",
     keywords: ["discount", "discounts", "sale", "promo", "promotion", "coupon", "cheaper"],
     answer:
-      "Shemar Collection offers discounts during selected promotions and seasonal sales. Follow our updates or contact customer support to learn about current offers.",
+      "Shemar Collections offers discounts during selected promotions and seasonal sales. Follow our updates or contact customer support to learn about current offers.",
   },
   {
     intent: "store_location",
     keywords: ["shop location", "store location", "address", "visit", "physical shop", "physical"],
     answer:
-      "You can contact Shemar Collection customer support for our current store address and directions before visiting the physical shop.",
+      "You can contact Shemar Collections customer support for our current store address and directions before visiting the physical shop.",
   },
   {
     intent: "business_hours",
@@ -184,7 +184,7 @@ export const knowledgeBase = [
       "available",
     ],
     answer:
-      "Shemar Collection specializes in women’s fashion items such as luxury dresses, gowns, scarves, handbags, abayas, kaftans, corporate wear, heels and fashion accessories.",
+      "Shemar Collections specializes in women’s fashion items such as luxury dresses, gowns, scarves, handbags, abayas, kaftans, corporate wear, heels and fashion accessories.",
   },
   {
     intent: "support",
@@ -198,11 +198,11 @@ export const knowledgeBase = [
       "whatsapp",
     ],
     answer:
-      "You can contact Shemar Collection support through WhatsApp, phone call, or the customer support form on the website. A human support officer can assist when the chatbot cannot resolve the issue.",
+      "You can contact Shemar Collections support through WhatsApp, phone call, or the customer support form on the website. A human support officer can assist when the chatbot cannot resolve the issue.",
   },
   { intent: "account_access", keywords: ["log in", "login", "password", "sign in", "my account"], answer: "Please contact customer support for assistance with your account or password." },
   { intent: "complaint", keywords: ["complaint", "not been attended", "not resolved", "dissatisfied"], answer: "We are sorry your concern remains unresolved. Please request human support for follow-up." },
-  { intent: "thanks", keywords: ["thank", "thanks", "thank you", "bye", "goodbye"], answer: "You are welcome! Thank you for shopping with Shemar Collection. Ask me anything else at any time." },
+  { intent: "thanks", keywords: ["thank", "thanks", "thank you", "bye", "goodbye"], answer: "You are welcome! Thank you for shopping with Shemar Collections. Ask me anything else at any time." },
   { intent: "service_information", keywords: ["what services", "services do you offer", "what can you help with", "how does it work"], answer: "I can help explain the sample collection, prices, sizing, delivery, payment options, returns and order questions. This is a demonstration, so real orders and payments are not connected." },
   { intent: "payment_confirmation", keywords: ["payment confirmation", "i have paid", "i paid", "transfer receipt", "payment pending", "payment successful", "payment not reflecting"], answer: "Once a real payment has been made, the shop must confirm it through its verified payment channel. This demo cannot check transactions." },
   { intent: "pay_on_delivery", keywords: ["pay on delivery", "cash on delivery", "payment on delivery", "pay when it arrives"], answer: "Payment on delivery depends on the merchant and destination. It is mentioned in this demo's sample policies, but confirm whether it is offered for a real order before relying on it." },
@@ -223,12 +223,12 @@ export const knowledgeBase = [
   { intent: "refund_status", keywords: ["my refund", "where is my refund", "refund status", "when will i get my refund", "refund not received", "how long does a refund take"], answer: "Once a return is approved, refunds are usually sent back through the original payment method. Bank transfers can take a few working days to reflect. The shop must confirm the status of a real refund." },
   { intent: "installment", keywords: ["installment", "installments", "instalment", "instalments", "pay in parts", "part payment", "pay in instalments", "pay in installments", "pay small small", "layaway"], answer: "Part payment or instalments would need to be agreed with the shop before ordering. This demo does not process payments, so please ask customer support whether it is available for the item you want." },
   { intent: "price_negotiation", keywords: ["last price", "final price", "price negotiable", "is the price negotiable", "reduce the price", "negotiate", "negotiable", "best price", "can you reduce"], answer: "Prices in the catalogue are fixed sample prices. For bulk orders or during promotions the shop may offer a better price, so ask customer support about current offers." },
-  { intent: "plus_size", keywords: ["plus size", "plus sizes", "big size", "bigger size", "curvy", "petite", "xl", "xxl", "3xl", "small size"], answer: "Shemar Collection aims to offer styles for a range of body types. Send your bust, waist and hip measurements to customer support and they can confirm which sizes or alterations are available." },
+  { intent: "plus_size", keywords: ["plus size", "plus sizes", "big size", "bigger size", "curvy", "petite", "xl", "xxl", "3xl", "small size"], answer: "Shemar Collections aims to offer styles for a range of body types. Send your bust, waist and hip measurements to customer support and they can confirm which sizes or alterations are available." },
   { intent: "modest_wear", keywords: ["modest", "modest wear", "modest dresses", "sell hijab", "sell hijabs", "hijab", "long sleeve", "long sleeves", "covered", "islamic wear", "jilbab"], answer: "For modest styles, see our abaya sets, kaftans and Ankara gowns, which come in longer lengths with fuller coverage. Customer support can suggest matching scarves." },
   { intent: "styling_advice", keywords: ["what goes with", "match with", "matches with", "styling", "style me", "outfit idea", "outfit ideas", "what should i wear", "recommend", "suggest"], answer: "A simple luxury look pairs the black evening dress with the gold jewelry set and luxury heels. For a modest look, try an abaya set with the gold silk scarf and the elegant handbag." },
   { intent: "jewelry", keywords: ["jewelry", "jewellery", "sell jewelry", "sell jewellery", "sell earrings", "sell necklaces", "necklace", "earrings", "bracelet", "gold set"], answer: "Our gold fashion jewelry set includes pieces that pair well with evening dresses and gowns. It is fashion jewelry, not solid gold. Ask customer support for exact pieces and finish." },
   { intent: "holiday_hours", keywords: ["sunday", "sundays", "public holiday", "holiday", "holidays", "weekend", "christmas", "sallah", "eid"], answer: "Customer support is usually closed on Sundays and some public holidays. Messages received then are answered on the next working day, and deliveries may take longer around festive periods." },
   { intent: "loyalty", keywords: ["loyalty", "reward", "rewards", "points", "vip", "membership", "returning customer"], answer: "This demo has no loyalty or rewards programme. A real shop may offer special deals to returning customers, so ask customer support about current offers." },
-  { intent: "social_media", keywords: ["instagram", "facebook", "tiktok", "twitter", "social media", "follow you", "newsletter"], answer: "Shemar Collection shares new arrivals and promotions on social media. Use only the shop's verified pages, and never send payment to an account you cannot verify." },
+  { intent: "social_media", keywords: ["instagram", "facebook", "tiktok", "twitter", "social media", "follow you", "newsletter"], answer: "Shemar Collections shares new arrivals and promotions on social media. Use only the shop's verified pages, and never send payment to an account you cannot verify." },
   { intent: "leave_review", keywords: ["leave a review", "write a review", "give feedback", "reviews", "testimonial"], answer: "Thank you for wanting to share your experience! Use the rating buttons under my answers, or contact customer support to leave a review of your order." },
 ];

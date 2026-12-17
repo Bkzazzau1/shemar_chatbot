@@ -65,7 +65,7 @@ export default function Track({ onTryChatbot }) {
   return <section id="track" className="min-h-[calc(100vh-81px)] bg-[#070707] py-16 text-white">
     <div className="mx-auto max-w-3xl px-4">
       <a href="#products" className="mb-6 inline-flex items-center gap-2 text-sm text-neutral-400 hover:text-[#D4AF37]">← Back to store</a>
-      <p className="font-semibold uppercase tracking-wider text-[#D4AF37]">Shemar Collection</p>
+      <p className="font-semibold uppercase tracking-wider text-[#D4AF37]">Shemar Collections</p>
       <h2 className="mt-3 text-3xl font-black">Track my order</h2>
       <p className="mt-3 text-sm leading-6 text-neutral-400">Enter the order reference you were given at checkout and the email you used.</p>
 

@@ -1,4 +1,4 @@
-name: Deploy Shemar Collection to GitHub Pages
+name: Deploy Shemar Collections to GitHub Pages
 
 on:
   push:
