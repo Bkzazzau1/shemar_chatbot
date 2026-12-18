@@ -129,7 +129,7 @@ function Header({ cartCount, wishCount, customer, page, onTryChatbot }) {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="shemar-header sticky top-0 z-40 border-b border-[#D4AF37]/20 bg-black/90 text-white backdrop-blur-xl">
+    <header className="shemar-header sticky top-0 z-40 border-b border-[#EDC58B]/20 bg-black/90 text-white backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6 md:py-3.5">
         <a href="#home" className="flex min-w-0 flex-1 items-center gap-3 md:flex-none" aria-label="Shemar Collections, home">
           <img src="/logo-mark.png" alt="" width="48" height="48" className="shemar-logo h-11 w-11 shrink-0 md:h-12 md:w-12" />
@@ -138,23 +138,23 @@ function Header({ cartCount, wishCount, customer, page, onTryChatbot }) {
             <h1 className="truncate text-lg font-black tracking-tight text-white min-[360px]:text-xl">
               Shemar Collections
             </h1>
-            <p className="truncate text-xs text-[#D4AF37]">
+            <p className="truncate text-xs text-[#EDC58B]">
               Premium fashion • Thoughtful service
             </p>
           </div>
         </a>
 
         <nav className="hidden items-center gap-8 text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-300 md:flex">
-          <a href="#home" className="hover:text-[#D4AF37]">
+          <a href="#home" className="hover:text-[#EDC58B]">
             Home
           </a>
-          <a href="#products" className="hover:text-[#D4AF37]">
+          <a href="#products" className="hover:text-[#EDC58B]">
             Collection
           </a>
-          <button type="button" onClick={onTryChatbot} className="uppercase tracking-[0.2em] hover:text-[#D4AF37]">
+          <button type="button" onClick={onTryChatbot} className="uppercase tracking-[0.2em] hover:text-[#EDC58B]">
             Support
           </button>
-          <a href="#track" className={page === "track" ? "text-[#D4AF37]" : "hover:text-[#D4AF37]"}>
+          <a href="#track" className={page === "track" ? "text-[#EDC58B]" : "hover:text-[#EDC58B]"}>
             Track order
           </a>
         </nav>
@@ -162,32 +162,32 @@ function Header({ cartCount, wishCount, customer, page, onTryChatbot }) {
         {/* Phones have these in the bar at the bottom of the screen instead. */}
         <div className="hidden shrink-0 items-center gap-2 md:flex">
         <a href="#wishlist" aria-label={`Wishlist, ${wishCount} ${wishCount === 1 ? "piece" : "pieces"}`}
-          className={`relative flex shrink-0 items-center rounded-full border border-[#D4AF37]/40 p-2.5 text-[#D4AF37] transition hover:bg-[#D4AF37]/10 ${page === "wishlist" ? "bg-[#D4AF37]/15" : ""}`}>
-          <Heart size={17} className={wishCount > 0 ? "fill-[#D4AF37]" : ""} />
-          {wishCount > 0 && <span className="absolute -right-1.5 -top-1.5 rounded-full bg-[#D4AF37] px-1.5 text-[10px] font-bold leading-4 text-black">{wishCount}</span>}
+          className={`relative flex shrink-0 items-center rounded-full border border-[#EDC58B]/40 p-2.5 text-[#EDC58B] transition hover:bg-[#EDC58B]/10 ${page === "wishlist" ? "bg-[#EDC58B]/15" : ""}`}>
+          <Heart size={17} className={wishCount > 0 ? "fill-[#EDC58B]" : ""} />
+          {wishCount > 0 && <span className="absolute -right-1.5 -top-1.5 rounded-full bg-[#EDC58B] px-1.5 text-[10px] font-bold leading-4 text-black">{wishCount}</span>}
         </a>
 
         <a href="#account" aria-label={customer ? `Your account, signed in as ${customer.name}` : "Sign in or create an account"}
-          className={`flex shrink-0 items-center gap-2 rounded-full border border-[#D4AF37]/40 p-2.5 text-sm font-semibold text-[#D4AF37] transition hover:bg-[#D4AF37]/10 lg:px-4 ${page === "account" ? "bg-[#D4AF37]/15" : ""}`}>
+          className={`flex shrink-0 items-center gap-2 rounded-full border border-[#EDC58B]/40 p-2.5 text-sm font-semibold text-[#EDC58B] transition hover:bg-[#EDC58B]/10 lg:px-4 ${page === "account" ? "bg-[#EDC58B]/15" : ""}`}>
           <UserRound size={17} /> <span className="hidden max-w-[110px] truncate lg:inline">{customer ? customer.name.split(" ")[0] : "Sign in"}</span>
         </a>
 
         <a href="#checkout" aria-label={`Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
-          className="flex shrink-0 items-center gap-2 rounded-full border border-[#D4AF37]/40 px-3 py-2.5 text-sm font-semibold text-[#D4AF37] transition hover:bg-[#D4AF37]/10 sm:px-4">
+          className="flex shrink-0 items-center gap-2 rounded-full border border-[#EDC58B]/40 px-3 py-2.5 text-sm font-semibold text-[#EDC58B] transition hover:bg-[#EDC58B]/10 sm:px-4">
           <ShoppingBag size={17} /> <span className="hidden sm:inline">Cart</span>
           {cartCount > 0 && (
-            <span className="rounded-full bg-[#D4AF37] px-2 py-0.5 text-xs text-black">{cartCount}</span>
+            <span className="rounded-full bg-[#EDC58B] px-2 py-0.5 text-xs text-black">{cartCount}</span>
           )}
         </a>
         </div>
 
-        <button aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open} className="shrink-0 rounded-xl border border-[#D4AF37]/25 p-2 text-[#D4AF37] md:hidden" onClick={() => setOpen(!open)}>
+        <button aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open} className="shrink-0 rounded-xl border border-[#EDC58B]/25 p-2 text-[#EDC58B] md:hidden" onClick={() => setOpen(!open)}>
           {open ? <X /> : <Menu />}
         </button>
       </div>
 
       {open && (
-        <div className="border-t border-[#D4AF37]/20 bg-black px-4 py-4 md:hidden">
+        <div className="border-t border-[#EDC58B]/20 bg-black px-4 py-4 md:hidden">
           <div className="flex flex-col gap-3 text-sm font-medium text-neutral-300">
             <a href="#home" onClick={() => setOpen(false)}>Home</a>
             <a href="#products" onClick={() => setOpen(false)}>Collection</a>
@@ -202,11 +202,11 @@ function Header({ cartCount, wishCount, customer, page, onTryChatbot }) {
 
 // Phones: the things a shopper reaches for most, fixed at the bottom of the screen.
 function TabBar({ cartCount, wishCount, customer, page, onTryChatbot }) {
-  const tab = (active) => `relative flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${active ? "text-[#D4AF37]" : "text-neutral-400"}`;
-  const badge = (count) => count > 0 && <span className="absolute left-1/2 top-1 ml-2 rounded-full bg-[#D4AF37] px-1.5 text-[10px] font-bold leading-4 text-black">{count}</span>;
-  return <nav aria-label="Shop" className="shemar-tabbar fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[#D4AF37]/25 bg-black/95 backdrop-blur-xl md:hidden">
+  const tab = (active) => `relative flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${active ? "text-[#EDC58B]" : "text-neutral-400"}`;
+  const badge = (count) => count > 0 && <span className="absolute left-1/2 top-1 ml-2 rounded-full bg-[#EDC58B] px-1.5 text-[10px] font-bold leading-4 text-black">{count}</span>;
+  return <nav aria-label="Shop" className="shemar-tabbar fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[#EDC58B]/25 bg-black/95 backdrop-blur-xl md:hidden">
     <a href="#products" className={tab(page === "store" || page === "product")} aria-current={page === "store" ? "page" : undefined}><Store size={20} />Shop</a>
-    <a href="#wishlist" className={tab(page === "wishlist")} aria-label={`Wishlist, ${wishCount} ${wishCount === 1 ? "piece" : "pieces"}`}><Heart size={20} className={wishCount > 0 ? "fill-[#D4AF37] text-[#D4AF37]" : ""} />{badge(wishCount)}Wishlist</a>
+    <a href="#wishlist" className={tab(page === "wishlist")} aria-label={`Wishlist, ${wishCount} ${wishCount === 1 ? "piece" : "pieces"}`}><Heart size={20} className={wishCount > 0 ? "fill-[#EDC58B] text-[#EDC58B]" : ""} />{badge(wishCount)}Wishlist</a>
     <button type="button" onClick={onTryChatbot} className={tab(false)}><MessageCircle size={20} />Chat</button>
     <a href="#checkout" className={tab(page === "checkout")} aria-label={`Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}><ShoppingBag size={20} />{badge(cartCount)}Cart</a>
     <a href="#account" className={tab(page === "account")} aria-label={customer ? `Your account, signed in as ${customer.name}` : "Sign in or create an account"}><UserRound size={20} />{customer ? "Account" : "Sign in"}</a>
@@ -354,17 +354,17 @@ function ChatbotWidget({ open, setOpen, faqs, products }) {
         <motion.div
           initial={{ opacity: 0, y: 20, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          className="shemar-chat-shell flex flex-col overflow-hidden rounded-[1.6rem] border border-[#D4AF37]/40 bg-[#10100E] text-white shadow-[0_28px_90px_rgba(0,0,0,.65)]"
+          className="shemar-chat-shell flex flex-col overflow-hidden rounded-[1.6rem] border border-[#EDC58B]/40 bg-[#10100E] text-white shadow-[0_28px_90px_rgba(0,0,0,.65)]"
         >
-          <div className="flex items-center justify-between border-b border-[#D4AF37]/20 bg-[#181611] px-4 py-4 text-white sm:px-5">
+          <div className="flex items-center justify-between border-b border-[#EDC58B]/20 bg-[#181611] px-4 py-4 text-white sm:px-5">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#D4AF37] text-black shadow-md shadow-[#D4AF37]/10">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EDC58B] text-black shadow-md shadow-[#EDC58B]/10">
                 <Bot size={21} />
               </div>
 
               <div>
                 <h3 className="font-bold">Shemar Concierge</h3>
-                <p className="text-xs text-[#D4AF37]">
+                <p className="text-xs text-[#EDC58B]">
                   Customer assistance
                 </p>
               </div>
@@ -373,7 +373,7 @@ function ChatbotWidget({ open, setOpen, faqs, products }) {
             <div className="flex items-center gap-1">
               <button
                 onClick={() => { setMessages([welcomeMessage]); setRated([]); setEscalated([]); setConversationFinished(false); }}
-                className="rounded-full p-2 text-neutral-400 hover:bg-white/10 hover:text-[#D4AF37]"
+                className="rounded-full p-2 text-neutral-400 hover:bg-white/10 hover:text-[#EDC58B]"
                 aria-label="Clear conversation"
                 title="Clear conversation"
               >
@@ -400,8 +400,8 @@ function ChatbotWidget({ open, setOpen, faqs, products }) {
                 <div
                   className={`max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-6 ${
                     item.sender === "user"
-                      ? "bg-[#D4AF37] text-black"
-                      : "border border-[#D4AF37]/20 bg-[#211F1A] text-[#F0EDE7]"
+                      ? "bg-[#EDC58B] text-black"
+                      : "border border-[#EDC58B]/20 bg-[#211F1A] text-[#F0EDE7]"
                   }`}
                 >
                   <p>{item.text}</p>
@@ -413,11 +413,11 @@ function ChatbotWidget({ open, setOpen, faqs, products }) {
             ))}
             {typing && (
               <div className="flex justify-start">
-                <div className="flex items-center gap-1 rounded-2xl border border-[#D4AF37]/20 bg-black px-4 py-3">
+                <div className="flex items-center gap-1 rounded-2xl border border-[#EDC58B]/20 bg-black px-4 py-3">
                   {[0, 1, 2].map((dot) => (
                     <motion.span
                       key={dot}
-                      className="h-2 w-2 rounded-full bg-[#D4AF37]"
+                      className="h-2 w-2 rounded-full bg-[#EDC58B]"
                       animate={{ opacity: [0.3, 1, 0.3], y: [0, -3, 0] }}
                       transition={{ duration: 0.8, repeat: Infinity, delay: dot * 0.15 }}
                     />
@@ -429,26 +429,26 @@ function ChatbotWidget({ open, setOpen, faqs, products }) {
 
 
             {latestReply && (
-              <div className="space-y-3 rounded-2xl border border-[#D4AF37]/25 bg-[#1A1813] p-3.5" aria-label="Conversation options">
+              <div className="space-y-3 rounded-2xl border border-[#EDC58B]/25 bg-[#1A1813] p-3.5" aria-label="Conversation options">
                 {!conversationFinished && (
                   <>
-                    <p className="text-[11px] font-semibold tracking-wide text-[#D4AF37]">You can also ask</p>
+                    <p className="text-[11px] font-semibold tracking-wide text-[#EDC58B]">You can also ask</p>
                     <div className="flex flex-wrap gap-2">
                       {(latestReply.suggestions || []).slice(0, 3).map((suggestion) => (
                         <button type="button" key={suggestion} onClick={() => sendMessage(suggestion)}
-                          className="rounded-full border border-[#D4AF37]/25 bg-[#D4AF37]/[0.06] px-3 py-2 text-left text-[11px] leading-4 text-[#F2E5C2] transition hover:border-[#D4AF37]/60 hover:bg-[#D4AF37]/15">
+                          className="rounded-full border border-[#EDC58B]/25 bg-[#EDC58B]/[0.06] px-3 py-2 text-left text-[11px] leading-4 text-[#F2E5C2] transition hover:border-[#EDC58B]/60 hover:bg-[#EDC58B]/15">
                           {suggestion}
                         </button>
                       ))}
                     </div>
-                    <div className="flex flex-wrap gap-2 border-t border-[#D4AF37]/20 pt-3">
+                    <div className="flex flex-wrap gap-2 border-t border-[#EDC58B]/20 pt-3">
                       <button type="button" onClick={() => setConversationFinished(true)}
-                        className="rounded-lg bg-[#D4AF37] px-3 py-2 text-[11px] font-semibold text-[#1A160F] transition hover:bg-[#F0D681]">
+                        className="rounded-lg bg-[#EDC58B] px-3 py-2 text-[11px] font-semibold text-[#1A160F] transition hover:bg-[#F7E0AA]">
                         Finish conversation
                       </button>
                       <button type="button" disabled={escalated.includes(latestReply.recordId) || contactFor === latestReply.recordId}
                         onClick={() => setContactFor(latestReply.recordId)}
-                        className="rounded-lg border border-white/25 px-3 py-2 text-[11px] font-medium text-[#F3F0E7] transition hover:border-[#D4AF37]/60 disabled:cursor-default disabled:opacity-60">
+                        className="rounded-lg border border-white/25 px-3 py-2 text-[11px] font-medium text-[#F3F0E7] transition hover:border-[#EDC58B]/60 disabled:cursor-default disabled:opacity-60">
                         {escalated.includes(latestReply.recordId) ? "Support request sent" : "Request human support"}
                       </button>
                     </div>
@@ -456,9 +456,9 @@ function ChatbotWidget({ open, setOpen, faqs, products }) {
                       <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); requestSupport(latestReply); }}>
                         <input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={160} autoFocus
                           placeholder="Phone or email so we can reach you" aria-label="Phone or email so we can reach you"
-                          className="min-w-0 flex-1 rounded-lg border border-[#D4AF37]/30 bg-[#0B0A09] px-3 py-2 text-[11px] text-white outline-none placeholder:text-neutral-500 focus:border-[#D4AF37]" />
+                          className="min-w-0 flex-1 rounded-lg border border-[#EDC58B]/30 bg-[#0B0A09] px-3 py-2 text-[11px] text-white outline-none placeholder:text-neutral-500 focus:border-[#EDC58B]" />
                         <button type="submit" disabled={contact.trim().length < 3}
-                          className="rounded-lg bg-[#D4AF37] px-3 py-2 text-[11px] font-semibold text-[#1A160F] disabled:opacity-50">Send</button>
+                          className="rounded-lg bg-[#EDC58B] px-3 py-2 text-[11px] font-semibold text-[#1A160F] disabled:opacity-50">Send</button>
                       </form>
                     )}
                     {escalated.includes(latestReply.recordId) && (
@@ -482,7 +482,7 @@ function ChatbotWidget({ open, setOpen, faqs, products }) {
                               api.feedback({ conversation_id: latestReply.recordId, session_id: chatSessionId(), rating }).catch(() => {});
                             }
                             setRated((current) => [...current, latestReply.recordId]);
-                          }} className="rounded-lg border border-[#D4AF37]/40 px-3 py-2 text-xs text-[#ECD28A] transition hover:bg-[#D4AF37]/15">
+                          }} className="rounded-lg border border-[#EDC58B]/40 px-3 py-2 text-xs text-[#F0CE96] transition hover:bg-[#EDC58B]/15">
                             {rating === "Helpful" ? "👍 Helpful" : "👎 Not helpful"}
                           </button>
                         ))}
@@ -493,7 +493,7 @@ function ChatbotWidget({ open, setOpen, faqs, products }) {
                       setRated([]);
                       setEscalated([]);
                       setConversationFinished(false);
-                    }} className="text-[11px] font-semibold text-[#D4AF37] underline underline-offset-4">
+                    }} className="text-[11px] font-semibold text-[#EDC58B] underline underline-offset-4">
                       Start a new conversation
                     </button>
                   </div>
@@ -503,10 +503,10 @@ function ChatbotWidget({ open, setOpen, faqs, products }) {
             <div ref={messagesEndRef} />
           </div>
 
-          <div className="border-t border-[#D4AF37]/20 bg-[#171510] p-3.5 sm:p-4">
+          <div className="border-t border-[#EDC58B]/20 bg-[#171510] p-3.5 sm:p-4">
             <button
               onClick={() => setShowSamples((value) => !value)}
-              className="mb-3 flex w-full items-center justify-between text-xs text-[#D7C8A3] hover:text-[#D4AF37]"
+              className="mb-3 flex w-full items-center justify-between text-xs text-[#D7C8A3] hover:text-[#EDC58B]"
             >
               Try a sample question
               <ChevronDown
@@ -521,14 +521,14 @@ function ChatbotWidget({ open, setOpen, faqs, products }) {
                     key={sample}
                     onClick={() => sendMessage(sample)}
                     disabled={typing}
-                    className="rounded-xl border border-[#D4AF37]/30 bg-[#D4AF37]/10 px-2 py-2 text-left text-[11px] text-[#D4AF37] transition hover:bg-[#D4AF37]/20 disabled:opacity-50"
+                    className="rounded-xl border border-[#EDC58B]/30 bg-[#EDC58B]/10 px-2 py-2 text-left text-[11px] text-[#EDC58B] transition hover:bg-[#EDC58B]/20 disabled:opacity-50"
                   >
                     {sample}
                   </button>
                 ))}
               </div>
             )}
-            <div className="flex items-center gap-2 rounded-2xl border border-[#D4AF37]/30 bg-[#0B0A09] px-3 py-2.5 focus-within:border-[#D4AF37]">
+            <div className="flex items-center gap-2 rounded-2xl border border-[#EDC58B]/30 bg-[#0B0A09] px-3 py-2.5 focus-within:border-[#EDC58B]">
               <input
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
@@ -541,7 +541,7 @@ function ChatbotWidget({ open, setOpen, faqs, products }) {
                 onClick={sendMessage}
                 disabled={typing}
                 size="icon"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#D4AF37] text-black transition hover:bg-[#F0D681]"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EDC58B] text-black transition hover:bg-[#F7E0AA]"
               >
                 <Send size={17} />
               </Button>
@@ -553,7 +553,7 @@ function ChatbotWidget({ open, setOpen, faqs, products }) {
       {!open && (
         <Button
           onClick={() => setOpen(true)}
-          className="shemar-chat-launch hidden h-14 items-center md:flex gap-2 rounded-full border border-[#F5DA81]/40 bg-[#D4AF37] px-5 text-sm font-semibold text-black shadow-[0_10px_35px_rgba(212,175,55,.25)] transition hover:-translate-y-1 hover:bg-[#F1D780]"
+          className="shemar-chat-launch hidden h-14 items-center md:flex gap-2 rounded-full border border-[#F7E0AA]/40 bg-[#EDC58B] px-5 text-sm font-semibold text-black shadow-[0_10px_35px_rgba(237,197,139,.25)] transition hover:-translate-y-1 hover:bg-[#F7E0AA]"
         >
           <MessageCircle size={20} /> Chat with us
         </Button>
@@ -571,16 +571,16 @@ const onLiveShop = /^(www\.)?shemar\.store$/.test(window.location.hostname);
 function ConsoleApp() {
   return (
     <div className="min-h-screen bg-black text-white">
-      <header className="shemar-header border-b border-[#D4AF37]/20">
+      <header className="shemar-header border-b border-[#EDC58B]/20">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <img src="/logo-mark.png" alt="" width="48" height="48" className="shemar-logo h-12 w-12 shrink-0" />
             <div className="min-w-0">
               <h1 className="truncate text-xl font-black tracking-tight text-white">Shemar Collections</h1>
-              <p className="truncate text-xs text-[#D4AF37]">Admin console</p>
+              <p className="truncate text-xs text-[#EDC58B]">Admin console</p>
             </div>
           </div>
-          <a href={SHOP_URL} className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-300 hover:text-[#D4AF37]">View shop</a>
+          <a href={SHOP_URL} className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-300 hover:text-[#EDC58B]">View shop</a>
         </div>
       </header>
       <Admin shopUrl={SHOP_URL} onFaqsChanged={() => {}} onProductsChanged={() => {}} />
@@ -757,7 +757,7 @@ function Shop() {
         )
       )}
 
-      <footer className="border-t border-[#D4AF37]/20 bg-black px-4 py-10 text-center text-sm text-neutral-500">
+      <footer className="border-t border-[#EDC58B]/20 bg-black px-4 py-10 text-center text-sm text-neutral-500">
         <p>
           © 2026 Shemar Collections. All rights reserved.
         </p>
@@ -767,9 +767,9 @@ function Shop() {
         <motion.div
           initial={{ opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="fixed left-1/2 top-24 z-[60] -translate-x-1/2 rounded-2xl border border-[#D4AF37]/30 bg-[#111111] px-5 py-3 text-sm text-white shadow-2xl"
+          className="fixed left-1/2 top-24 z-[60] -translate-x-1/2 rounded-2xl border border-[#EDC58B]/30 bg-[#111111] px-5 py-3 text-sm text-white shadow-2xl"
         >
-          <span className="mr-2 text-[#D4AF37]">✓</span>{cartNotice}
+          <span className="mr-2 text-[#EDC58B]">✓</span>{cartNotice}
         </motion.div>
       )}
       <ChatbotWidget open={chatOpen} setOpen={setChatOpen} faqs={faqs} products={products} />

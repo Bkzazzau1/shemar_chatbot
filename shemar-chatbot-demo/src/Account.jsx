@@ -6,10 +6,10 @@ import { api, formatNaira, optionsLabel } from "./api.js";
 // { customer, token, signIn(result), signOut(), setCustomer(customer) }. Provided by the shop (App.jsx).
 export const AccountContext = createContext({ customer: null, token: "", signIn: () => {}, signOut: () => {}, setCustomer: () => {} });
 
-const input = "w-full rounded-lg border border-white/20 bg-black p-3 text-sm text-white outline-none placeholder:text-neutral-500 focus:border-[#D4AF37]";
-const goldButton = "rounded-full bg-[#D4AF37] px-6 py-3 text-sm font-semibold text-black transition hover:bg-[#F0D681] disabled:opacity-60";
-const plainButton = "rounded-full border border-white/25 px-6 py-3 text-sm text-neutral-200 transition hover:border-[#D4AF37] hover:text-[#D4AF37]";
-const panel = "rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-5";
+const input = "w-full rounded-lg border border-white/20 bg-black p-3 text-sm text-white outline-none placeholder:text-neutral-500 focus:border-[#EDC58B]";
+const goldButton = "rounded-full bg-[#EDC58B] px-6 py-3 text-sm font-semibold text-black transition hover:bg-[#F7E0AA] disabled:opacity-60";
+const plainButton = "rounded-full border border-white/25 px-6 py-3 text-sm text-neutral-200 transition hover:border-[#EDC58B] hover:text-[#EDC58B]";
+const panel = "rounded-2xl border border-[#EDC58B]/20 bg-[#111111] p-5";
 const offline = "Could not reach the server. Check your connection and try again.";
 const STATUS = {
   pending_payment: "Awaiting payment", paid: "Paid", processing: "Being prepared",
@@ -55,16 +55,16 @@ function SignedOut({ onTryChatbot }) {
 
   const titles = { signin: "Sign in", create: "Create your account", forgot: "Forgot your password?", reset: "Choose a new password" };
   return <div className="mx-auto max-w-md">
-    <p className="text-sm font-semibold text-[#D4AF37]">Your account</p>
+    <p className="text-sm font-semibold text-[#EDC58B]">Your account</p>
     <h2 className="mt-3 text-3xl font-black">{titles[mode]}</h2>
     <p className="mt-3 text-sm leading-6 text-neutral-400">
       {mode === "forgot" ? "Enter the email of your account and we will send you a code to set a new password."
         : mode === "reset" ? "Enter the code from the email and your new password."
           : "With an account your orders are kept in one place, your delivery details are filled in for you, and your wishlist follows you to any phone or computer."}
     </p>
-    {["signin", "create"].includes(mode) && <div className="mt-6 flex rounded-full border border-[#D4AF37]/30 p-1" role="group" aria-label="Sign in or create an account">
+    {["signin", "create"].includes(mode) && <div className="mt-6 flex rounded-full border border-[#EDC58B]/30 p-1" role="group" aria-label="Sign in or create an account">
       {[["signin", "Sign in"], ["create", "Create account"]].map(([value, label]) => <button key={value} type="button" aria-pressed={mode === value} onClick={() => go(value)}
-        className={`flex-1 rounded-full px-4 py-2 text-sm font-semibold transition ${mode === value ? "bg-[#D4AF37] text-black" : "text-neutral-300"}`}>{label}</button>)}
+        className={`flex-1 rounded-full px-4 py-2 text-sm font-semibold transition ${mode === value ? "bg-[#EDC58B] text-black" : "text-neutral-300"}`}>{label}</button>)}
     </div>}
     <form onSubmit={submit} className={`mt-6 space-y-4 ${panel}`}>
       {mode === "create" && <Field label="Full name" required minLength={2} maxLength={120} autoComplete="name" {...bind("name")} />}
@@ -78,9 +78,9 @@ function SignedOut({ onTryChatbot }) {
         {busy ? "One moment…" : mode === "signin" ? "Sign in" : mode === "create" ? "Create account" : mode === "forgot" ? "Send me a code" : "Set password and sign in"}
       </button>
       {mode === "signin" && (canReset
-        ? <button type="button" onClick={() => go("forgot")} className="text-xs text-neutral-400 underline underline-offset-4 hover:text-[#D4AF37]">Forgot your password?</button>
-        : <p className="text-xs text-neutral-500">Forgot your password? <button type="button" onClick={onTryChatbot} className="underline underline-offset-4 hover:text-[#D4AF37]">Chat with us</button> and we will help.</p>)}
-      {["forgot", "reset"].includes(mode) && <button type="button" onClick={() => go("signin")} className="text-xs text-neutral-400 underline underline-offset-4 hover:text-[#D4AF37]">Back to sign in</button>}
+        ? <button type="button" onClick={() => go("forgot")} className="text-xs text-neutral-400 underline underline-offset-4 hover:text-[#EDC58B]">Forgot your password?</button>
+        : <p className="text-xs text-neutral-500">Forgot your password? <button type="button" onClick={onTryChatbot} className="underline underline-offset-4 hover:text-[#EDC58B]">Chat with us</button> and we will help.</p>)}
+      {["forgot", "reset"].includes(mode) && <button type="button" onClick={() => go("signin")} className="text-xs text-neutral-400 underline underline-offset-4 hover:text-[#EDC58B]">Back to sign in</button>}
     </form>
     <p className="mt-4 text-xs leading-5 text-neutral-500">You can still shop and track an order without an account.</p>
   </div>;
@@ -107,7 +107,7 @@ function SignedIn() {
   return <div className="mx-auto max-w-5xl">
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p className="text-sm font-semibold text-[#D4AF37]">Your account</p>
+        <p className="text-sm font-semibold text-[#EDC58B]">Your account</p>
         <h2 className="mt-3 text-3xl font-black">Hello, {customer.name.split(" ")[0]}</h2>
         <p className="mt-2 text-sm text-neutral-400">Signed in as {customer.email}</p>
       </div>
@@ -119,7 +119,7 @@ function SignedIn() {
         <h3 className="text-lg font-bold">Your orders</h3>
         {orders === null && <p className="mt-4 text-sm text-neutral-400">Loading your orders…</p>}
         {orders?.length === 0 && <>
-          <p className="mt-4 text-sm leading-6 text-neutral-400">No orders yet. Orders you place while signed in appear here. For an order placed before you had an account, use <a className="text-[#D4AF37] underline" href="#track">Track order</a> with its reference.</p>
+          <p className="mt-4 text-sm leading-6 text-neutral-400">No orders yet. Orders you place while signed in appear here. For an order placed before you had an account, use <a className="text-[#EDC58B] underline" href="#track">Track order</a> with its reference.</p>
           <a href="#products" className={`mt-4 inline-block ${goldButton}`}>Browse the collection</a>
         </>}
         {orders?.length > 0 && <ul className="mt-2 divide-y divide-white/10">
@@ -128,10 +128,10 @@ function SignedIn() {
               <p className="font-semibold">{order.reference}</p>
               <p className="text-xs text-neutral-500">{new Date(order.created_at).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}</p>
             </div>
-            <p className={`mt-1 text-xs font-semibold uppercase tracking-[0.14em] ${order.status === "cancelled" ? "text-red-300" : "text-[#D4AF37]"}`}>{STATUS[order.status] || order.status}</p>
+            <p className={`mt-1 text-xs font-semibold uppercase tracking-[0.14em] ${order.status === "cancelled" ? "text-red-300" : "text-[#EDC58B]"}`}>{STATUS[order.status] || order.status}</p>
             <ul className="mt-2 space-y-1 text-sm text-neutral-300">
               {order.items.map((item, index) => <li key={index}>
-                {item.quantity} × <a className="hover:text-[#D4AF37]" href={`#product-${item.product_id}`}>{item.name}</a>
+                {item.quantity} × <a className="hover:text-[#EDC58B]" href={`#product-${item.product_id}`}>{item.name}</a>
                 {(item.size || item.color) && <span className="text-neutral-500"> · {optionsLabel(item.size, item.color)}</span>}
               </li>)}
             </ul>

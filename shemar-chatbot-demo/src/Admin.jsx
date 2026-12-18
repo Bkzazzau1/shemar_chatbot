@@ -3,7 +3,7 @@ import { api, formatNaira, optionsLabel, preparePhoto } from "./api.js";
 
 const TOKEN_KEY = "shemar_admin_token";
 const input = "rounded-lg border border-white/20 bg-black p-2 text-sm text-white";
-const goldButton = "rounded-lg bg-[#D4AF37] px-4 py-2 text-sm font-semibold text-black disabled:opacity-60";
+const goldButton = "rounded-lg bg-[#EDC58B] px-4 py-2 text-sm font-semibold text-black disabled:opacity-60";
 const plainButton = "rounded-lg border border-white/20 px-4 py-2 text-sm";
 const card = "rounded-2xl border border-white/15 bg-[#111111] p-4 text-sm";
 const ORDER_STATUSES = {
@@ -44,7 +44,7 @@ function Login({ onToken }) {
       setBusy(false);
     }
   };
-  return <form onSubmit={submit} className="mt-8 grid max-w-sm gap-3 rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-5">
+  return <form onSubmit={submit} className="mt-8 grid max-w-sm gap-3 rounded-2xl border border-[#EDC58B]/20 bg-[#111111] p-5">
     <h3 className="text-lg font-bold">Sign in</h3>
     <input className={input} placeholder="Username" aria-label="Username" autoComplete="username"
       value={form.username} onChange={(e) => setForm((x) => ({ ...x, username: e.target.value }))} />
@@ -70,7 +70,7 @@ function PasswordForm({ token, onDone }) {
       setMessage(e.status ? e.message : "Could not reach the server.");
     }
   };
-  return <form onSubmit={submit} className="mt-5 grid max-w-xl gap-3 rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-4 sm:grid-cols-[1fr_1fr_auto]">
+  return <form onSubmit={submit} className="mt-5 grid max-w-xl gap-3 rounded-2xl border border-[#EDC58B]/20 bg-[#111111] p-4 sm:grid-cols-[1fr_1fr_auto]">
     <input className={input} type="password" placeholder="Current password" aria-label="Current password" autoComplete="current-password"
       value={form.current} onChange={(e) => setForm((x) => ({ ...x, current: e.target.value }))} />
     <input className={input} type="password" placeholder="New password" aria-label="New password" autoComplete="new-password"
@@ -94,7 +94,7 @@ function WhatsAppForm({ token, onDone }) {
       setMessage(e.status === 422 ? "Enter the full number with its country code, for example +234 801 234 5678." : e.status ? e.message : "Could not reach the server.");
     }
   };
-  return <form onSubmit={submit} className="mt-5 grid max-w-xl gap-3 rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-4 sm:grid-cols-[1fr_auto]">
+  return <form onSubmit={submit} className="mt-5 grid max-w-xl gap-3 rounded-2xl border border-[#EDC58B]/20 bg-[#111111] p-4 sm:grid-cols-[1fr_auto]">
     <p className="text-xs leading-5 text-neutral-400 sm:col-span-2">Customers who press “Order on WhatsApp” on a product page are sent to a chat with this number. Leave it empty to hide the button.</p>
     <input className={input} type="tel" placeholder="+234 801 234 5678" aria-label="WhatsApp number" autoComplete="off" maxLength={40}
       value={number} onChange={(e) => { setNumber(e.target.value); setMessage(""); }} />
@@ -161,8 +161,8 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
   useEffect(() => { clearForms(); load(); }, [load]);
 
   const intro = <>
-    <a href={shopUrl} className="mb-6 inline-flex items-center gap-2 text-sm text-neutral-400 hover:text-[#D4AF37]">← Back to store</a>
-    <p className="font-semibold uppercase tracking-wider text-[#D4AF37]">Shemar Collections</p>
+    <a href={shopUrl} className="mb-6 inline-flex items-center gap-2 text-sm text-neutral-400 hover:text-[#EDC58B]">← Back to store</a>
+    <p className="font-semibold uppercase tracking-wider text-[#EDC58B]">Shemar Collections</p>
     <h2 className="mt-3 text-3xl font-black">Shop administration</h2>
   </>;
 
@@ -334,14 +334,14 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
         {" "}Order email alerts are {summary.order_alerts ? "on" : "off"}.
       </p>}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
-        {tiles.map(([label, value]) => <div key={label} className="rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-5">
+        {tiles.map(([label, value]) => <div key={label} className="rounded-2xl border border-[#EDC58B]/20 bg-[#111111] p-5">
           <p className="text-xs text-neutral-400">{label}</p>
-          <p className="mt-2 text-3xl font-black text-[#D4AF37]">{value}</p>
+          <p className="mt-2 text-3xl font-black text-[#EDC58B]">{value}</p>
         </div>)}
       </div>
       <div className="mt-8 flex flex-wrap gap-2">
         {Object.keys(VIEWS).map((name) => <button key={name} onClick={() => setView(name)}
-          className={view === name ? "rounded-xl bg-[#D4AF37] px-4 py-2 text-sm font-semibold text-black" : "rounded-xl border border-[#D4AF37]/30 px-4 py-2 text-sm"}>
+          className={view === name ? "rounded-xl bg-[#EDC58B] px-4 py-2 text-sm font-semibold text-black" : "rounded-xl border border-[#EDC58B]/30 px-4 py-2 text-sm"}>
           {name}</button>)}
         <button className="ml-auto rounded-xl border border-white/30 px-4 py-2 text-sm"
           onClick={() => { setShowWhatsApp((v) => !v); setShowPassword(false); setNotice(""); }}>WhatsApp number</button>
@@ -351,10 +351,10 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
       </div>
       {showPassword && <PasswordForm token={token} onDone={() => { setShowPassword(false); setNotice("Password changed."); }} />}
       {showWhatsApp && <WhatsAppForm token={token} onDone={(text) => { setShowWhatsApp(false); setNotice(text); }} />}
-      {notice && <p className="mt-4 text-sm text-[#D4AF37]" role="status">{notice}</p>}
+      {notice && <p className="mt-4 text-sm text-[#EDC58B]" role="status">{notice}</p>}
       {error && <p className="mt-4 text-sm text-red-300" role="alert">{error}</p>}
 
-      {view === "FAQs" && <form onSubmit={submitFaq} className="mt-5 grid gap-3 rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-4 md:grid-cols-[1fr_1fr_2fr_auto]">
+      {view === "FAQs" && <form onSubmit={submitFaq} className="mt-5 grid gap-3 rounded-2xl border border-[#EDC58B]/20 bg-[#111111] p-4 md:grid-cols-[1fr_1fr_2fr_auto]">
         <input aria-label="Intent name" placeholder="Intent name" value={faqForm.intent}
           onChange={(e) => setFaqForm((x) => ({ ...x, intent: e.target.value }))} className={input} />
         <input aria-label="Comma separated keywords" placeholder="Keywords, comma separated" value={faqForm.keywords}
@@ -365,7 +365,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
           <button type="button" onClick={clearForms} className={plainButton}>Clear</button></div>
       </form>}
 
-      {view === "Products" && <form onSubmit={submitProduct} className="mt-5 grid gap-3 rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-4 md:grid-cols-[2fr_1fr_1fr_2fr_auto]">
+      {view === "Products" && <form onSubmit={submitProduct} className="mt-5 grid gap-3 rounded-2xl border border-[#EDC58B]/20 bg-[#111111] p-4 md:grid-cols-[2fr_1fr_1fr_2fr_auto]">
         <input aria-label="Product name" placeholder="Product name" value={productForm.name}
           onChange={(e) => setProductForm((x) => ({ ...x, name: e.target.value }))} className={input} />
         <input aria-label="Category" placeholder="Category" value={productForm.category}
@@ -443,7 +443,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
           Customers type a code at checkout to get money off their items. Delivery is never discounted.
           Give a code out however you like: on Instagram, in a message, on a flyer.
         </p>
-        <form onSubmit={submitDiscount} className="mt-4 grid gap-3 rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-4 md:grid-cols-3">
+        <form onSubmit={submitDiscount} className="mt-4 grid gap-3 rounded-2xl border border-[#EDC58B]/20 bg-[#111111] p-4 md:grid-cols-3">
           <input aria-label="Code" placeholder="Code, for example WELCOME10" value={discountForm.code} maxLength={30}
             onChange={(e) => setDiscountForm((x) => ({ ...x, code: e.target.value }))} className={`uppercase ${input}`} />
           <select aria-label="Kind of discount" value={discountForm.kind} onChange={(e) => setDiscountForm((x) => ({ ...x, kind: e.target.value, value: "" }))} className={input}>
@@ -470,7 +470,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
           Customers choose one of these areas at checkout and its fee is added to their total.
           With no areas listed, checkout shows no delivery fee and tells customers you will confirm it.
         </p>
-        <form onSubmit={submitZone} className="mt-4 grid gap-3 rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-4 md:grid-cols-[2fr_1fr_auto]">
+        <form onSubmit={submitZone} className="mt-4 grid gap-3 rounded-2xl border border-[#EDC58B]/20 bg-[#111111] p-4 md:grid-cols-[2fr_1fr_auto]">
           <input aria-label="Delivery area" placeholder="Area, for example Kaduna or Lagos" value={zoneForm.name} maxLength={80}
             onChange={(e) => setZoneForm((x) => ({ ...x, name: e.target.value }))} className={input} />
           <input aria-label="Delivery fee in naira" placeholder="Fee (₦), 0 for free" inputMode="decimal" value={zoneForm.fee}
@@ -484,11 +484,11 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
         {!shown && !error && <p className="text-sm text-neutral-400">Loading…</p>}
         {shown?.map((row) => <div key={row.id} className={card}>
           {view === "FAQs" && <>
-            <h3 className="font-bold text-[#D4AF37]">{row.intent}</h3>
+            <h3 className="font-bold text-[#EDC58B]">{row.intent}</h3>
             <p className="mt-1 text-xs text-neutral-400">{row.keywords.join(", ")}</p>
             <p className="mt-2">{row.answer}</p>
             <div className="mt-3 flex gap-4">
-              <button className="text-[#D4AF37] underline" onClick={() => {
+              <button className="text-[#EDC58B] underline" onClick={() => {
                 setEditing(row.id); setFaqForm({ intent: row.intent, keywords: row.keywords.join(", "), answer: row.answer }); setError("");
               }}>Edit</button>
               <button className="text-red-300 underline" onClick={async () => {
@@ -499,7 +499,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
             </div>
           </>}
           {view === "Products" && <>
-            <h3 className="font-bold text-[#D4AF37]">{row.name}</h3>
+            <h3 className="font-bold text-[#EDC58B]">{row.name}</h3>
             <p className="mt-1 text-xs text-neutral-400">{row.category} · {row.in_stock ? "In stock" : "Out of stock"} · {row.active ? "Shown in the shop" : "Hidden"}</p>
             <p className="mt-2">{formatNaira(row.price_kobo)}</p>
             <p className="mt-1 text-xs text-neutral-400">{row.description ? `Description: ${row.description.length > 90 ? `${row.description.slice(0, 90)}…` : row.description}` : "No description yet"}</p>
@@ -509,16 +509,16 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
             {Object.keys(row.stock || {}).length > 0 && <p className="mt-1 text-xs text-neutral-400">
               Stock: {variantsOf(row.sizes || [], row.colors || []).filter(([key]) => key in row.stock).map(([key, label]) => `${label === "This piece" ? "" : `${label} `}${row.stock[key]}`).join(", ")}
             </p>}
-            <button className="mt-3 text-[#D4AF37] underline" onClick={() => {
+            <button className="mt-3 text-[#EDC58B] underline" onClick={() => {
               setEditing(row.id); setError("");
               setProductForm({ name: row.name, category: row.category, price: String(row.price_kobo / 100), description: row.description || "", image: row.image || "", image_back: row.image_back || "", spin_images: row.spin_images || [], sizes: (row.sizes || []).join(", "), colors: (row.colors || []).join(", "), gallery: row.gallery || [], stock: Object.fromEntries(Object.entries(row.stock || {}).map(([key, left]) => [key, String(left)])), in_stock: row.in_stock, active: row.active });
             }}>Edit</button>
           </>}
           {view === "Delivery" && <>
-            <h3 className="font-bold text-[#D4AF37]">{row.name}</h3>
+            <h3 className="font-bold text-[#EDC58B]">{row.name}</h3>
             <p className="mt-2">{row.fee_kobo ? formatNaira(row.fee_kobo) : "Free"}</p>
             <div className="mt-3 flex gap-4">
-              <button className="text-[#D4AF37] underline" onClick={() => {
+              <button className="text-[#EDC58B] underline" onClick={() => {
                 setEditing(row.id); setZoneForm({ name: row.name, fee: String(row.fee_kobo / 100) }); setError("");
               }}>Edit</button>
               <button className="text-red-300 underline" onClick={async () => {
@@ -529,7 +529,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
             </div>
           </>}
           {view === "Orders" && <>
-            <p className="text-xs text-[#D4AF37]">{row.reference} · {new Date(row.created_at).toLocaleString()}</p>
+            <p className="text-xs text-[#EDC58B]">{row.reference} · {new Date(row.created_at).toLocaleString()}</p>
             <p className="mt-2 font-semibold">{row.customer_name} · {formatNaira(row.total_kobo)}</p>
             <p className="mt-1 text-neutral-400">{row.phone} · {row.email}</p>
             <p className="mt-1 text-neutral-400">{row.address}</p>
@@ -541,13 +541,13 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
             <ul className="mt-2 list-disc pl-5">
               {row.items.map((item, index) => <li key={index}>{item.quantity} × {item.name}{(item.size || item.color) && ` · ${optionsLabel(item.size, item.color)}`} ({formatNaira(item.unit_price_kobo)} each)</li>)}
             </ul>
-            <select value={row.status} aria-label="Order status" className="mt-3 rounded-lg border border-[#D4AF37]/30 bg-black p-2 text-[#D4AF37]"
+            <select value={row.status} aria-label="Order status" className="mt-3 rounded-lg border border-[#EDC58B]/30 bg-black p-2 text-[#EDC58B]"
               onChange={async (e) => { await run(() => api.setOrderStatus(token, row.id, e.target.value)); await load(); }}>
               {Object.entries(ORDER_STATUSES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </>}
           {view === "Discounts" && <>
-            <h3 className="font-bold text-[#D4AF37]">{row.code}</h3>
+            <h3 className="font-bold text-[#EDC58B]">{row.code}</h3>
             <p className="mt-2">{row.kind === "percent" ? `${row.value}% off the items` : `${formatNaira(row.value)} off`}{row.min_subtotal_kobo > 0 && ` on orders of ${formatNaira(row.min_subtotal_kobo)} or more`}</p>
             <p className="mt-1 text-xs text-neutral-400">
               Used on {row.used} {row.used === 1 ? "order" : "orders"}{row.max_uses != null && ` of ${row.max_uses}`}
@@ -555,7 +555,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
               {" · "}{!row.active ? "Switched off" : row.expires_at && new Date(row.expires_at) < new Date() ? "Expired" : row.max_uses != null && row.used >= row.max_uses ? "Used up" : "Working"}
             </p>
             <div className="mt-3 flex gap-4">
-              <button className="text-[#D4AF37] underline" onClick={() => {
+              <button className="text-[#EDC58B] underline" onClick={() => {
                 const last = row.expires_at ? new Date(row.expires_at) : null;
                 setEditing(row.id); setError("");
                 setDiscountForm({ code: row.code, kind: row.kind, value: String(row.kind === "percent" ? row.value : row.value / 100),
@@ -570,17 +570,17 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
             </div>
           </>}
           {view === "Customers" && <>
-            <h3 className="font-bold text-[#D4AF37]">{row.name}</h3>
+            <h3 className="font-bold text-[#EDC58B]">{row.name}</h3>
             <p className="mt-1 text-xs text-neutral-400">Joined {new Date(row.created_at).toLocaleDateString()} · {row.orders} {row.orders === 1 ? "order" : "orders"} placed while signed in</p>
             <p className="mt-2"><a className="underline" href={`mailto:${row.email}`}>{row.email}</a>{row.phone && ` · ${row.phone}`}</p>
           </>}
           {view === "Reviews" && <>
-            <h3 className="font-bold text-[#D4AF37]">{row.product_name}</h3>
+            <h3 className="font-bold text-[#EDC58B]">{row.product_name}</h3>
             <p className="mt-1 text-xs text-neutral-400">{"★".repeat(row.rating)}{"☆".repeat(5 - row.rating)} · {row.name} · order {row.order_reference} · {new Date(row.created_at).toLocaleString()}</p>
             {row.comment ? <p className="mt-2 whitespace-pre-line break-words">{row.comment}</p> : <p className="mt-2 text-neutral-500">No comment, stars only.</p>}
             <p className="mt-2 text-xs text-neutral-400">{row.hidden ? "Hidden: customers cannot see it and it does not count in the rating." : "Shown in the shop."}</p>
             <div className="mt-3 flex gap-4">
-              <button className="text-[#D4AF37] underline" onClick={async () => { await run(() => api.setReviewHidden(token, row.id, !row.hidden)); await load(); onProductsChanged(); }}>{row.hidden ? "Show again" : "Hide"}</button>
+              <button className="text-[#EDC58B] underline" onClick={async () => { await run(() => api.setReviewHidden(token, row.id, !row.hidden)); await load(); onProductsChanged(); }}>{row.hidden ? "Show again" : "Hide"}</button>
               <button className="text-red-300 underline" onClick={async () => {
                 if (!window.confirm("Delete this review for good?")) return;
                 await run(() => api.deleteReview(token, row.id)); await load(); onProductsChanged();
@@ -588,12 +588,12 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
             </div>
           </>}
           {["Conversations", "Feedback", "Support requests"].includes(view) && <>
-            <p className="text-xs text-[#D4AF37]">{row.rating || row.status || row.intent} · {new Date(row.created_at).toLocaleString()}</p>
+            <p className="text-xs text-[#EDC58B]">{row.rating || row.status || row.intent} · {new Date(row.created_at).toLocaleString()}</p>
             <p className="mt-2">{row.question}</p>
             {row.answer && <p className="mt-2 text-neutral-400">{row.answer}</p>}
             {view === "Support requests" && <>
               <p className="mt-2 text-neutral-300">Contact: {row.contact || "not given"}</p>
-              <select value={row.status} aria-label="Support request status" className="mt-3 rounded-lg border border-[#D4AF37]/30 bg-black p-2 text-[#D4AF37]"
+              <select value={row.status} aria-label="Support request status" className="mt-3 rounded-lg border border-[#EDC58B]/30 bg-black p-2 text-[#EDC58B]"
                 onChange={async (e) => { await run(() => api.setEscalationStatus(token, row.id, e.target.value)); await load(); }}>
                 <option value="Pending">Pending</option><option value="In review">In review</option><option value="Resolved">Resolved</option>
               </select>

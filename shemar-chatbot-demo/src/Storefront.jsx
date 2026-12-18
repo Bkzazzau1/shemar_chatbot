@@ -114,7 +114,7 @@ function Turntable({ product }) {
     move(current.current + (event.key === "ArrowRight" ? 15 : -15));
   };
   const shownFrame = frames ? Math.round((turned / 360) * frames.length) % frames.length : 0;
-  const pill = (on) => `rounded-full px-5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] transition ${on ? "bg-[#D4AF37] text-black" : "text-neutral-300 hover:text-[#D4AF37]"}`;
+  const pill = (on) => `rounded-full px-5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] transition ${on ? "bg-[#EDC58B] text-black" : "text-neutral-300 hover:text-[#EDC58B]"}`;
 
   return <>
     <div className={`shemar-turn ${dragging ? "is-dragging" : ""}`} tabIndex={0} role="img" onKeyDown={onKeyDown}
@@ -141,7 +141,7 @@ function Turntable({ product }) {
         </div>}
     </div>
     <div className="mt-4 flex flex-col items-center gap-2">
-      <div className="flex rounded-full border border-[#D4AF37]/40 p-1" role="group" aria-label="Turn the piece">
+      <div className="flex rounded-full border border-[#EDC58B]/40 p-1" role="group" aria-label="Turn the piece">
         <button type="button" aria-pressed={!spinning && !showingBack} onClick={() => turnTo(false)} className={pill(!spinning && !showingBack)}>Front</button>
         <button type="button" aria-pressed={!spinning && showingBack} onClick={() => turnTo(true)} className={pill(!spinning && showingBack)}>Back</button>
         <button type="button" aria-pressed={spinning} onClick={() => { setTarget(null); setSpinning((on) => !on); }} className={pill(spinning)}>{spinning ? "Stop" : "Spin 360°"}</button>
@@ -167,7 +167,7 @@ function WishButton({ product, className = "" }) {
   const saved = wish.has(product.id);
   return <button type="button" aria-pressed={saved} onClick={() => wish.toggle(product)} className={`shemar-heart ${className}`}
     aria-label={saved ? `Remove ${product.name} from your wishlist` : `Save ${product.name} to your wishlist`}>
-    <Heart size={16} className={saved ? "fill-[#D4AF37]" : ""} />
+    <Heart size={16} className={saved ? "fill-[#EDC58B]" : ""} />
   </button>;
 }
 
@@ -177,7 +177,7 @@ function Hung({ product, hook = true }) {
       {hook && <Hook />}
       <span className="shemar-piece"><Piece product={product} /></span>
       <span className="mt-4 block text-xs font-semibold uppercase tracking-[0.14em] text-[#EDE6D6] sm:text-sm">{product.name}</span>
-      <span className="mt-1.5 block text-sm text-[#D4AF37] sm:text-base">
+      <span className="mt-1.5 block text-sm text-[#EDC58B] sm:text-base">
         {product.price}{isSoldOut(product) && <span className="text-neutral-500"> · Out of stock</span>}
       </span>
     </a>
@@ -191,10 +191,10 @@ export function Wishlist({ products }) {
   const saved = products.filter((product) => wish.has(product.id));
   return <section id="wishlist" className="min-h-[70vh] px-5 pb-20 pt-10 sm:px-8">
     <div className="mx-auto max-w-6xl">
-      <a href="#products" className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-400 transition hover:text-[#D4AF37]">
+      <a href="#products" className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-400 transition hover:text-[#EDC58B]">
         <ArrowLeft size={14} /> The collection
       </a>
-      <p className="mt-8 text-[11px] font-semibold uppercase tracking-[0.35em] text-[#D4AF37]">Your wishlist</p>
+      <p className="mt-8 text-[11px] font-semibold uppercase tracking-[0.35em] text-[#EDC58B]">Your wishlist</p>
       <h2 className="shemar-display mt-3 text-4xl font-medium text-[#FBF5E9] sm:text-5xl">{saved.length ? "Pieces you saved" : "Nothing saved yet"}</h2>
       <p className="mt-4 max-w-xl text-sm leading-7 text-neutral-400">
         {saved.length
@@ -205,7 +205,7 @@ export function Wishlist({ products }) {
         ? <div className="mt-12 grid grid-cols-2 gap-x-4 gap-y-12 md:grid-cols-4">
           {saved.map((product) => <Hung key={product.id} product={product} hook={false} />)}
         </div>
-        : <a href="#products" className="mt-8 inline-block border-b border-[#D4AF37] pb-1 text-xs font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">View the collection</a>}
+        : <a href="#products" className="mt-8 inline-block border-b border-[#EDC58B] pb-1 text-xs font-semibold uppercase tracking-[0.2em] text-[#EDC58B]">View the collection</a>}
     </div>
   </section>;
 }
@@ -256,19 +256,19 @@ export function Home({ products, onTryChatbot }) {
     <section id="products" className="pb-12 pt-5 sm:pb-24 sm:pt-8">
       <div className="mx-auto flex max-w-7xl flex-col gap-3 px-5 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:px-8">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-[#D4AF37]">The Collection</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-[#EDC58B]">The Collection</p>
           <p className="mt-1.5 text-xs text-neutral-500 sm:mt-2" aria-live="polite">{shown.length} {shown.length === 1 ? "piece" : "pieces"}<span className="hidden sm:inline"> · Select a piece to view it</span><span className="sm:hidden"> · Swipe to browse</span></p>
         </div>
         <div className="flex items-center gap-3">
-          <label className="flex min-w-0 flex-1 items-center gap-2 border-b border-white/20 pb-1.5 text-neutral-400 focus-within:border-[#D4AF37] sm:w-64 sm:flex-none">
+          <label className="flex min-w-0 flex-1 items-center gap-2 border-b border-white/20 pb-1.5 text-neutral-400 focus-within:border-[#EDC58B] sm:w-64 sm:flex-none">
             <Search size={15} className="shrink-0" />
             <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search the collection" aria-label="Search products" enterKeyHint="search"
               className="shemar-search min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-neutral-500 sm:text-sm" />
-            {query && <button type="button" aria-label="Clear the search" onClick={() => setQuery("")} className="shrink-0 text-neutral-500 hover:text-[#D4AF37]"><X size={15} /></button>}
+            {query && <button type="button" aria-label="Clear the search" onClick={() => setQuery("")} className="shrink-0 text-neutral-500 hover:text-[#EDC58B]"><X size={15} /></button>}
           </label>
           <button type="button" onClick={() => setFiltersOpen((open) => !open)} aria-expanded={filtersOpen} aria-controls="price-filter"
-            className={`flex shrink-0 items-center gap-2 border px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] transition ${filtersOpen || active ? "border-[#D4AF37] text-[#D4AF37]" : "border-white/20 text-neutral-300 hover:border-[#D4AF37] hover:text-[#D4AF37]"}`}>
-            <SlidersHorizontal size={14} /> Price{active > 0 && <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[#D4AF37] px-1 text-[10px] leading-none tracking-normal text-black">{active}</span>}
+            className={`flex shrink-0 items-center gap-2 border px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] transition ${filtersOpen || active ? "border-[#EDC58B] text-[#EDC58B]" : "border-white/20 text-neutral-300 hover:border-[#EDC58B] hover:text-[#EDC58B]"}`}>
+            <SlidersHorizontal size={14} /> Price{active > 0 && <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[#EDC58B] px-1 text-[10px] leading-none tracking-normal text-black">{active}</span>}
           </button>
         </div>
       </div>
@@ -277,7 +277,7 @@ export function Home({ products, onTryChatbot }) {
         <div className="border border-white/10 bg-white/[0.03] p-4 sm:p-5">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Price range">
             {bands.map((band) => <button key={band.join("-")} type="button" onClick={() => pickBand(band)} aria-pressed={inBand(band)}
-              className={`border px-3 py-2 text-xs transition ${inBand(band) ? "border-[#D4AF37] bg-[#D4AF37] font-semibold text-black" : "border-white/20 text-neutral-200 hover:border-[#D4AF37] hover:text-[#D4AF37]"}`}>
+              className={`border px-3 py-2 text-xs transition ${inBand(band) ? "border-[#EDC58B] bg-[#EDC58B] font-semibold text-black" : "border-white/20 text-neutral-200 hover:border-[#EDC58B] hover:text-[#EDC58B]"}`}>
               {bandLabel(band)}
             </button>)}
           </div>
@@ -285,27 +285,27 @@ export function Home({ products, onTryChatbot }) {
             {[["Lowest price (₦)", minPrice, setMinPrice, "From"], ["Highest price (₦)", maxPrice, setMaxPrice, "To"]].map(([label, value, change, hint]) => <label key={label} className="w-[calc(50%-0.5rem)] text-[11px] uppercase tracking-[0.16em] text-neutral-500 sm:w-36">
               {label}
               <input inputMode="numeric" value={value} onChange={(e) => change(e.target.value.replace(/[^0-9]/g, "").slice(0, 9))} placeholder={hint}
-                className="mt-1.5 block w-full border border-white/20 bg-transparent px-3 py-2 text-base tracking-normal text-white outline-none placeholder:text-neutral-600 focus:border-[#D4AF37] sm:text-sm" />
+                className="mt-1.5 block w-full border border-white/20 bg-transparent px-3 py-2 text-base tracking-normal text-white outline-none placeholder:text-neutral-600 focus:border-[#EDC58B] sm:text-sm" />
             </label>)}
             <label className="w-full text-[11px] uppercase tracking-[0.16em] text-neutral-500 sm:w-52">
               Sort by
               <select value={sort} onChange={(e) => setSort(e.target.value)}
-                className="mt-1.5 block w-full border border-white/20 bg-black px-3 py-2 text-base tracking-normal text-white outline-none focus:border-[#D4AF37] sm:text-sm">
+                className="mt-1.5 block w-full border border-white/20 bg-black px-3 py-2 text-base tracking-normal text-white outline-none focus:border-[#EDC58B] sm:text-sm">
                 <option value="featured">Featured</option>
                 <option value="low">Price: low to high</option>
                 <option value="high">Price: high to low</option>
               </select>
             </label>
             {active > 0 && <button type="button" onClick={() => { setMinPrice(""); setMaxPrice(""); setSort("featured"); }}
-              className="border-b border-neutral-500 pb-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-300 hover:border-[#D4AF37] hover:text-[#D4AF37]">Clear price</button>}
+              className="border-b border-neutral-500 pb-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-300 hover:border-[#EDC58B] hover:text-[#EDC58B]">Clear price</button>}
           </div>
-          {low !== null && high !== null && low > high && <p className="mt-3 text-xs text-[#F1D37E]">The lowest price is above the highest price, so nothing can match.</p>}
+          {low !== null && high !== null && low > high && <p className="mt-3 text-xs text-[#F7E0AA]">The lowest price is above the highest price, so nothing can match.</p>}
         </div>
       </div>}
 
       <div className="shemar-filters mx-auto mt-4 flex max-w-7xl gap-6 overflow-x-auto px-5 pb-2 sm:mt-6 sm:px-8">
         {categories.map((name) => <button key={name} type="button" onClick={() => setCategory(name)} aria-pressed={category === name}
-          className={`shrink-0 border-b pb-1 text-[11px] font-semibold uppercase tracking-[0.18em] transition ${category === name ? "border-[#D4AF37] text-[#D4AF37]" : "border-transparent text-neutral-500 hover:text-neutral-200"}`}>
+          className={`shrink-0 border-b pb-1 text-[11px] font-semibold uppercase tracking-[0.18em] transition ${category === name ? "border-[#EDC58B] text-[#EDC58B]" : "border-transparent text-neutral-500 hover:text-neutral-200"}`}>
           {name === "All" ? "All pieces" : name}
         </button>)}
       </div>
@@ -326,7 +326,7 @@ export function Home({ products, onTryChatbot }) {
         </>}
         {!shown.length && <div className="mt-10 px-5 text-center">
           <p className="text-sm text-neutral-400">No pieces match{query.trim() ? ` “${query.trim()}”` : ""}{priceSet ? " in that price range" : ""}.</p>
-          <button type="button" onClick={clearAll} className="mt-4 border-b border-[#D4AF37] pb-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">Show all pieces</button>
+          <button type="button" onClick={clearAll} className="mt-4 border-b border-[#EDC58B] pb-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#EDC58B]">Show all pieces</button>
         </div>}
       </div>
     </section>
@@ -335,13 +335,13 @@ export function Home({ products, onTryChatbot }) {
       <motion.div initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.7 }}>
         <img src="/logo-full.webp" alt="Shemar Collections" width="659" height="575" loading="lazy" className="shemar-logo mx-auto h-auto w-44 sm:w-56" />
         <h2 className="shemar-display mx-auto mt-5 max-w-4xl text-4xl font-medium leading-[1.05] text-[#FBF5E9] sm:text-6xl lg:text-7xl">
-          A little luxury.<br /><span className="text-[#D4AF37]">Every day.</span>
+          A little luxury.<br /><span className="text-[#EDC58B]">Every day.</span>
         </h2>
         <p className="mx-auto mt-6 max-w-md text-sm leading-7 text-neutral-400">
           A thoughtfully curated collection of women's fashion.
         </p>
         <div className="mt-9 flex flex-wrap items-center justify-center gap-6 text-xs font-semibold uppercase tracking-[0.2em]">
-          <button type="button" onClick={onTryChatbot} className="border-b border-[#D4AF37] pb-1 uppercase tracking-[0.2em] text-[#D4AF37] transition hover:text-[#F0D681]">Chat with us</button>
+          <button type="button" onClick={onTryChatbot} className="border-b border-[#EDC58B] pb-1 uppercase tracking-[0.2em] text-[#EDC58B] transition hover:text-[#F7E0AA]">Chat with us</button>
           <a href="#track" className="border-b border-transparent pb-1 text-neutral-300 transition hover:border-neutral-300">Track an order</a>
         </div>
       </motion.div>
@@ -354,7 +354,7 @@ export function Home({ products, onTryChatbot }) {
           ["Secure Payment", "Supports transfer, card payment and confirmed checkout."],
           ["Easy Return Support", "Ask us about returns and exchanges at any time."],
         ].map(([title, text]) => <div key={title}>
-          <h3 className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#D4AF37]">{title}</h3>
+          <h3 className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#EDC58B]">{title}</h3>
           <p className="mt-3 text-sm leading-6 text-neutral-400">{text}</p>
         </div>)}
       </div>
@@ -366,8 +366,8 @@ function SaveForLater({ product }) {
   const wish = useContext(WishContext);
   const saved = wish.has(product.id);
   return <button type="button" aria-pressed={saved} onClick={() => wish.toggle(product)}
-    className="mt-3 flex w-full items-center justify-center gap-2 border border-white/25 px-6 py-4 text-xs font-semibold uppercase tracking-[0.22em] text-neutral-200 transition hover:border-[#D4AF37] hover:text-[#D4AF37]">
-    <Heart size={14} className={saved ? "fill-[#D4AF37] text-[#D4AF37]" : ""} /> {saved ? "Saved to wishlist" : "Add to wishlist"}
+    className="mt-3 flex w-full items-center justify-center gap-2 border border-white/25 px-6 py-4 text-xs font-semibold uppercase tracking-[0.22em] text-neutral-200 transition hover:border-[#EDC58B] hover:text-[#EDC58B]">
+    <Heart size={14} className={saved ? "fill-[#EDC58B] text-[#EDC58B]" : ""} /> {saved ? "Saved to wishlist" : "Add to wishlist"}
   </button>;
 }
 
@@ -433,7 +433,7 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot, on
         return <button key={option} type="button" aria-pressed={chosen === option} disabled={none && chosen !== option}
           aria-label={none ? `${option}, sold out` : undefined} title={none ? "Sold out" : undefined}
           onClick={() => { choose(option); setReminder(""); }}
-          className={`min-w-[44px] border px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.12em] transition ${chosen === option ? "border-[#D4AF37] bg-[#D4AF37] text-black" : none ? "border-white/10 text-neutral-600 line-through" : "border-white/25 text-neutral-200 hover:border-[#D4AF37] hover:text-[#D4AF37]"}`}>
+          className={`min-w-[44px] border px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.12em] transition ${chosen === option ? "border-[#EDC58B] bg-[#EDC58B] text-black" : none ? "border-white/10 text-neutral-600 line-through" : "border-white/25 text-neutral-200 hover:border-[#EDC58B] hover:text-[#EDC58B]"}`}>
           {option}
         </button>;
       })}
@@ -455,7 +455,7 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot, on
   if (!product) {
     return <section className="flex min-h-[70vh] flex-col items-center justify-center px-5 text-center">
       <p className="text-sm text-neutral-400">This piece is no longer in the collection.</p>
-      <a href="#products" className="mt-5 border-b border-[#D4AF37] pb-1 text-xs font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">Back to the collection</a>
+      <a href="#products" className="mt-5 border-b border-[#EDC58B] pb-1 text-xs font-semibold uppercase tracking-[0.2em] text-[#EDC58B]">Back to the collection</a>
     </section>;
   }
   const soldOut = isSoldOut(product) || left === 0;
@@ -470,7 +470,7 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot, on
 
   return <>
     <section className="relative px-5 pb-16 pt-8 sm:px-8">
-      <a href="#products" className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-400 transition hover:text-[#D4AF37]">
+      <a href="#products" className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-400 transition hover:text-[#EDC58B]">
         <ArrowLeft size={14} /> The collection
       </a>
       <a href={`#product-${previous.id}`} aria-label={`Previous piece: ${previous.name}`} className="shemar-rail-arrow shemar-view-arrow left-3 sm:left-6"><ArrowLeft size={16} /></a>
@@ -478,7 +478,7 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot, on
 
       <div className="mx-auto mt-4 grid max-w-6xl items-center gap-10 lg:grid-cols-[1fr_minmax(300px,440px)_1fr]">
         <motion.div key={`about-${product.id}`} className="order-2 lg:order-1" initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.15 }}>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-[#D4AF37]">{product.category}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-[#EDC58B]">{product.category}</p>
           <h2 className="shemar-display mt-3 text-4xl font-medium leading-tight text-[#FBF5E9] sm:text-5xl">{product.name}</h2>
           {product.description && <div className="shemar-about mt-5 max-w-md text-sm leading-7 text-neutral-300">
             {product.description.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
@@ -486,7 +486,7 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot, on
           <ul className="mt-6 space-y-2 text-sm leading-6 text-neutral-400">
             <li>Shemar Collections</li>
             {product.rating != null && product.review_count > 0 && <li><a href="#reviews" onClick={(event) => { event.preventDefault(); document.getElementById("reviews")?.scrollIntoView({ behavior: "smooth" }); }}
-              className="flex items-center gap-1.5 hover:text-[#D4AF37]"><Star size={13} className="fill-[#D4AF37] text-[#D4AF37]" /> {product.rating} · {product.review_count} {product.review_count === 1 ? "review" : "reviews"}</a></li>}
+              className="flex items-center gap-1.5 hover:text-[#EDC58B]"><Star size={13} className="fill-[#EDC58B] text-[#EDC58B]" /> {product.rating} · {product.review_count} {product.review_count === 1 ? "review" : "reviews"}</a></li>}
             <li>{soldOut ? "Currently out of stock" : "In stock"}</li>
             <li>Delivery is charged separately</li>
           </ul>
@@ -500,7 +500,7 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot, on
         </motion.div>
 
         <motion.div key={`buy-${product.id}`} className="order-3" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.15 }}>
-          <p className="text-3xl font-semibold text-[#D4AF37]">{product.price}</p>
+          <p className="text-3xl font-semibold text-[#EDC58B]">{product.price}</p>
           {!product.image && <p className="mt-2 text-[11px] uppercase tracking-[0.2em] text-neutral-500">Photo coming soon</p>}
           {chooser("Size", sizes, size, setSize)}
           {chooser("Colour", colors, color, setColor)}
@@ -509,26 +509,26 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot, on
             <button type="button" aria-label="One less" disabled={quantity <= 1} onClick={() => setQuantity((q) => q - 1)} className="rounded-full border border-white/20 p-2 disabled:opacity-40"><Minus size={13} /></button>
             <span className="w-6 text-center text-sm" aria-live="polite">{quantity}</span>
             <button type="button" aria-label="One more" disabled={quantity >= most} onClick={() => setQuantity((q) => q + 1)} className="rounded-full border border-white/20 p-2 disabled:opacity-40"><Plus size={13} /></button>
-            {left !== null && left > 0 && left <= 5 && <span className="text-xs text-[#F0D681]">Only {left} left</span>}
+            {left !== null && left > 0 && left <= 5 && <span className="text-xs text-[#F7E0AA]">Only {left} left</span>}
           </div>
           {reminder && <p role="alert" className="mt-4 text-xs text-red-300">{reminder}</p>}
           <button type="button" disabled={soldOut} onClick={add}
-            className="mt-6 w-full bg-[#D4AF37] px-6 py-4 text-xs font-bold uppercase tracking-[0.22em] text-black transition hover:bg-[#F0D681] disabled:opacity-50">
+            className="mt-6 w-full bg-[#EDC58B] px-6 py-4 text-xs font-bold uppercase tracking-[0.22em] text-black transition hover:bg-[#F7E0AA] disabled:opacity-50">
             {left === 0 && !isSoldOut(product) ? "Sold out in this choice" : soldOut ? "Out of stock" : "Add to cart"}
           </button>
           {whatsapp && !soldOut && <a href={whatsappLink(whatsapp, orderMessage())} target="_blank" rel="noopener noreferrer" onClick={orderOnWhatsApp}
             className="shemar-whatsapp mt-3 flex w-full items-center justify-center gap-2.5 border border-[#25D366]/70 px-6 py-4 text-xs font-bold uppercase tracking-[0.22em] text-[#25D366] transition hover:bg-[#25D366] hover:text-black">
             <WhatsAppIcon /> Order on WhatsApp
           </a>}
-          <a href="#checkout" className="mt-3 block w-full border border-white/25 px-6 py-4 text-center text-xs font-semibold uppercase tracking-[0.22em] text-neutral-200 transition hover:border-[#D4AF37] hover:text-[#D4AF37]">View cart</a>
+          <a href="#checkout" className="mt-3 block w-full border border-white/25 px-6 py-4 text-center text-xs font-semibold uppercase tracking-[0.22em] text-neutral-200 transition hover:border-[#EDC58B] hover:text-[#EDC58B]">View cart</a>
           <SaveForLater product={product} />
-          <button type="button" onClick={onTryChatbot} className="mt-5 text-xs text-neutral-400 underline underline-offset-4 hover:text-[#D4AF37]">Ask about this piece</button>
+          <button type="button" onClick={onTryChatbot} className="mt-5 text-xs text-neutral-400 underline underline-offset-4 hover:text-[#EDC58B]">Ask about this piece</button>
         </motion.div>
       </div>
     </section>
 
     {photos.length > 1 && <section className="border-t border-white/10 px-5 py-14 sm:px-8" aria-label="Photos side by side">
-      <p className="mx-auto max-w-6xl text-[11px] font-semibold uppercase tracking-[0.35em] text-[#D4AF37]">Side by side</p>
+      <p className="mx-auto max-w-6xl text-[11px] font-semibold uppercase tracking-[0.35em] text-[#EDC58B]">Side by side</p>
       <div className="shemar-sides mx-auto mt-8 max-w-6xl">
         {photos.map(([src, label], index) => <button key={src + index} type="button" className="shemar-side" onClick={() => setZoomed(index)} aria-label={`${label} view, enlarge`}>
           <img src={src} alt={`${product.name}, ${label.toLowerCase()} view`} loading="lazy" draggable={false} />
@@ -548,10 +548,10 @@ export function ProductView({ products, productId, onAddToCart, onTryChatbot, on
     {related.length > 0 && <section id="related" className="border-t border-white/10 py-14" aria-label="Related pieces">
       <div className="mx-auto flex max-w-6xl items-end justify-between gap-4 px-5 sm:px-8">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-[#D4AF37]">{sameKind ? "Related pieces" : "You may also like"}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-[#EDC58B]">{sameKind ? "Related pieces" : "You may also like"}</p>
           <p className="mt-2 text-xs text-neutral-500">{sameKind ? `More from ${product.category}, and pieces that go with it` : "Other pieces from the collection"}</p>
         </div>
-        <a href="#products" className="shrink-0 border-b border-[#D4AF37] pb-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">View all</a>
+        <a href="#products" className="shrink-0 border-b border-[#EDC58B] pb-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#EDC58B]">View all</a>
       </div>
       <div className="shemar-related mx-auto mt-8 max-w-6xl px-5 sm:px-8">
         {related.map((item) => <div key={item.id} className="shemar-related-slot"><Hung product={item} hook={false} /></div>)}

@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import { api, formatNaira, optionsLabel } from "./api.js";
 import { REVIEW_KEY, canReview } from "./Reviews.jsx";
 
-const input = "w-full rounded-lg border border-white/20 bg-black p-3 text-sm text-white outline-none placeholder:text-neutral-500 focus:border-[#D4AF37]";
-const goldButton = "rounded-full bg-[#D4AF37] px-6 py-3 text-sm font-semibold text-black transition hover:bg-[#F0D681] disabled:opacity-60";
-const panel = "rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-5";
+const input = "w-full rounded-lg border border-white/20 bg-black p-3 text-sm text-white outline-none placeholder:text-neutral-500 focus:border-[#EDC58B]";
+const goldButton = "rounded-full bg-[#EDC58B] px-6 py-3 text-sm font-semibold text-black transition hover:bg-[#F7E0AA] disabled:opacity-60";
+const panel = "rounded-2xl border border-[#EDC58B]/20 bg-[#111111] p-5";
 const offline = "Could not reach the server. Check your connection and try again.";
 const STEPS = [
   ["pending_payment", "Order placed", "We have your order."],
@@ -64,8 +64,8 @@ export default function Track({ onTryChatbot }) {
 
   return <section id="track" className="min-h-[calc(100vh-81px)] bg-[#070707] py-16 text-white">
     <div className="mx-auto max-w-3xl px-4">
-      <a href="#products" className="mb-6 inline-flex items-center gap-2 text-sm text-neutral-400 hover:text-[#D4AF37]">← Back to store</a>
-      <p className="font-semibold uppercase tracking-wider text-[#D4AF37]">Shemar Collections</p>
+      <a href="#products" className="mb-6 inline-flex items-center gap-2 text-sm text-neutral-400 hover:text-[#EDC58B]">← Back to store</a>
+      <p className="font-semibold uppercase tracking-wider text-[#EDC58B]">Shemar Collections</p>
       <h2 className="mt-3 text-3xl font-black">Track my order</h2>
       <p className="mt-3 text-sm leading-6 text-neutral-400">Enter the order reference you were given at checkout and the email you used.</p>
 
@@ -98,12 +98,12 @@ export default function Track({ onTryChatbot }) {
               // Payment is ticked only when a payment was recorded, not just because the order moved on.
               const done = status === "paid" ? Boolean(order.paid_at) || order.status === "paid" : index <= reached;
               return <li key={status} className="relative flex gap-4 pb-6 last:pb-0" aria-current={index === reached ? "step" : undefined}>
-                {index < STEPS.length - 1 && <span className={`absolute left-[13px] top-7 h-full w-px ${index < reached ? "bg-[#D4AF37]" : "bg-white/15"}`} aria-hidden="true" />}
-                <span className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border ${done ? "border-[#D4AF37] bg-[#D4AF37] text-black" : "border-white/25 bg-[#111111]"}`}>
+                {index < STEPS.length - 1 && <span className={`absolute left-[13px] top-7 h-full w-px ${index < reached ? "bg-[#EDC58B]" : "bg-white/15"}`} aria-hidden="true" />}
+                <span className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border ${done ? "border-[#EDC58B] bg-[#EDC58B] text-black" : "border-white/25 bg-[#111111]"}`}>
                   {done && <Check size={15} strokeWidth={3} />}
                 </span>
                 <div>
-                  <p className={`text-sm font-semibold ${done ? "text-white" : "text-neutral-500"}`}>{title}{index === reached && <span className="ml-2 text-xs font-normal text-[#D4AF37]">Current status</span>}</p>
+                  <p className={`text-sm font-semibold ${done ? "text-white" : "text-neutral-500"}`}>{title}{index === reached && <span className="ml-2 text-xs font-normal text-[#EDC58B]">Current status</span>}</p>
                   {done && <p className="text-xs leading-5 text-neutral-400">{text}</p>}
                 </div>
               </li>;
@@ -112,7 +112,7 @@ export default function Track({ onTryChatbot }) {
 
         {!["pending_payment", "cancelled"].includes(order.status) && !order.paid_at && order.status !== "paid" &&
           <p className="mt-5 text-xs text-neutral-400">Payment for this order has not been recorded yet.</p>}
-        {order.status === "pending_payment" && <div className="mt-6 rounded-xl border border-[#D4AF37]/25 bg-[#D4AF37]/[0.06] p-4">
+        {order.status === "pending_payment" && <div className="mt-6 rounded-xl border border-[#EDC58B]/25 bg-[#EDC58B]/[0.06] p-4">
           <p className="text-sm text-[#F4E5BD]">
             {payments ? "This order has not been paid for yet." : "This order has not been paid for yet. The Shemar team will contact you to arrange payment."}
           </p>
@@ -122,27 +122,27 @@ export default function Track({ onTryChatbot }) {
         <ul className="mt-6 divide-y divide-white/10 border-t border-white/10 text-sm">
           {order.items.map((item, index) => <li key={index} className="flex justify-between gap-4 py-3">
             <span>{item.quantity} × {item.name}{(item.size || item.color) && <span className="text-neutral-400"> · {optionsLabel(item.size, item.color)}</span>}
-              {canReview(order) && <a href={`#product-${item.product_id}`} className="ml-3 text-xs text-[#D4AF37] underline underline-offset-4"
+              {canReview(order) && <a href={`#product-${item.product_id}`} className="ml-3 text-xs text-[#EDC58B] underline underline-offset-4"
                 onClick={() => { try { sessionStorage.setItem(REVIEW_KEY, JSON.stringify({ reference: order.reference, email: form.email.trim(), product_id: item.product_id })); } catch { /* The form then starts empty. */ } }}>Review this piece</a>}
             </span>
             <span className="text-neutral-300">{formatNaira(item.unit_price_kobo * item.quantity)}</span>
           </li>)}
         </ul>
-        <div className="space-y-2 border-t border-[#D4AF37]/20 pt-4 text-sm text-neutral-300">
+        <div className="space-y-2 border-t border-[#EDC58B]/20 pt-4 text-sm text-neutral-300">
           {(order.delivery_zone || order.discount_kobo > 0) && <div className="flex justify-between"><span>Items</span><span>{formatNaira(subtotal)}</span></div>}
-          {order.discount_kobo > 0 && <div className="flex justify-between text-[#F0D681]"><span>Discount ({order.discount_code})</span><span>−{formatNaira(order.discount_kobo)}</span></div>}
+          {order.discount_kobo > 0 && <div className="flex justify-between text-[#F7E0AA]"><span>Discount ({order.discount_code})</span><span>−{formatNaira(order.discount_kobo)}</span></div>}
           {order.delivery_zone && <>
             <div className="flex justify-between"><span>Delivery to {order.delivery_zone}</span><span>{order.delivery_fee_kobo ? formatNaira(order.delivery_fee_kobo) : "Free"}</span></div>
           </>}
           <div className="flex items-center justify-between">
-            <span>Total</span><span className="text-2xl font-black text-[#D4AF37]">{formatNaira(order.total_kobo)}</span>
+            <span>Total</span><span className="text-2xl font-black text-[#EDC58B]">{formatNaira(order.total_kobo)}</span>
           </div>
           {!order.delivery_zone && <p className="text-xs text-neutral-500">Delivery is not included in this total.</p>}
         </div>
       </div>}
 
       <p className="mt-6 text-sm text-neutral-400">
-        Need help with an order? <button type="button" onClick={onTryChatbot} className="text-[#D4AF37] underline underline-offset-4">Chat with us</button>
+        Need help with an order? <button type="button" onClick={onTryChatbot} className="text-[#EDC58B] underline underline-offset-4">Chat with us</button>
       </p>
     </div>
   </section>;

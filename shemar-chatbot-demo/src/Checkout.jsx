@@ -4,9 +4,9 @@ import { AccountContext } from "./Account.jsx";
 import { api, cartLine, formatNaira, optionsLabel, stockLeft } from "./api.js";
 
 const ORDER_KEY = "shemar_last_order";
-const input = "w-full rounded-lg border border-white/20 bg-black p-3 text-sm text-white outline-none placeholder:text-neutral-500 focus:border-[#D4AF37]";
-const goldButton = "rounded-full bg-[#D4AF37] px-6 py-3 text-sm font-semibold text-black transition hover:bg-[#F0D681] disabled:opacity-60";
-const panel = "rounded-2xl border border-[#D4AF37]/20 bg-[#111111] p-5";
+const input = "w-full rounded-lg border border-white/20 bg-black p-3 text-sm text-white outline-none placeholder:text-neutral-500 focus:border-[#EDC58B]";
+const goldButton = "rounded-full bg-[#EDC58B] px-6 py-3 text-sm font-semibold text-black transition hover:bg-[#F7E0AA] disabled:opacity-60";
+const panel = "rounded-2xl border border-[#EDC58B]/20 bg-[#111111] p-5";
 const offline = "Could not reach the server. Check your connection and try again.";
 const STATUS_TEXT = {
   pending_payment: "Awaiting payment", paid: "Paid", processing: "Being prepared",
@@ -21,7 +21,7 @@ function readOrder() {
 function OrderPanel({ order, payments, paymentFailed, busy, onPay, onDismiss }) {
   const pending = order.status === "pending_payment";
   return <div className={panel} aria-label="Your order">
-    <p className="text-xs font-semibold uppercase tracking-wider text-[#D4AF37]">
+    <p className="text-xs font-semibold uppercase tracking-wider text-[#EDC58B]">
       {order.status === "paid" ? "Payment received" : "Order placed"}
     </p>
     <h3 className="mt-2 text-2xl font-black">Order {order.reference}</h3>
@@ -212,13 +212,13 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
 
   return <section id="checkout" className="min-h-[calc(100vh-81px)] bg-[#070707] py-16 text-white">
     <div className="mx-auto max-w-5xl px-4">
-      <a href="#products" className="mb-6 inline-flex items-center gap-2 text-sm text-neutral-400 hover:text-[#D4AF37]">← Back to store</a>
-      <p className="font-semibold uppercase tracking-wider text-[#D4AF37]">Shemar Collections</p>
+      <a href="#products" className="mb-6 inline-flex items-center gap-2 text-sm text-neutral-400 hover:text-[#EDC58B]">← Back to store</a>
+      <p className="font-semibold uppercase tracking-wider text-[#EDC58B]">Shemar Collections</p>
       <h2 className="mt-3 text-3xl font-black">Your cart</h2>
 
       {checking && <p className="mt-6 text-sm text-neutral-300" role="status">Checking your payment…</p>}
       {error && <p className="mt-6 rounded-xl border border-red-400/40 bg-red-950/40 p-3 text-sm text-red-200" role="alert">{error}</p>}
-      {notice && <p className="mt-6 rounded-xl border border-[#D4AF37]/30 bg-[#D4AF37]/10 p-3 text-sm text-[#F4E5BD]" role="status">{notice}</p>}
+      {notice && <p className="mt-6 rounded-xl border border-[#EDC58B]/30 bg-[#EDC58B]/10 p-3 text-sm text-[#F4E5BD]" role="status">{notice}</p>}
       {order && !checking && <div className="mt-6">
         <OrderPanel order={order} payments={payments} paymentFailed={paymentFailed} busy={busy}
           onPay={() => pay(order)} onDismiss={() => saveOrder(null)} />
@@ -236,11 +236,11 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
             {lines.map(({ key, product, quantity, size, color, stale, left }) => <li key={key} className="flex items-center gap-3 py-4">
               {product.image
                 ? <img src={product.image} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
-                : <div className="h-16 w-16 shrink-0 rounded-xl bg-[#D4AF37]/10" />}
+                : <div className="h-16 w-16 shrink-0 rounded-xl bg-[#EDC58B]/10" />}
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{product.name}</p>
                 {(size || color) && <p className="text-xs text-neutral-400">{optionsLabel(size, color)}</p>}
-                <p className="text-sm text-[#F1D37E]">{formatNaira(product.price_kobo)}</p>
+                <p className="text-sm text-[#F7E0AA]">{formatNaira(product.price_kobo)}</p>
                 {stale && <p className="text-xs text-red-300">
                   {size || color ? "This size or colour is no longer offered." : "This piece now comes in sizes or colours."} Remove it and <a className="underline" href={`#product-${product.id}`}>choose again</a>.
                 </p>}
@@ -260,25 +260,25 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
               </div>
             </li>)}
           </ul>
-          <div className="mt-4 border-t border-[#D4AF37]/20 pt-4" aria-label="Discount code">
+          <div className="mt-4 border-t border-[#EDC58B]/20 pt-4" aria-label="Discount code">
             {code
               ? <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span className="text-neutral-300">Code <strong className="text-[#D4AF37]">{code.code}</strong> {code.kind === "percent" ? `· ${code.value}% off the items` : `· ${formatNaira(code.value)} off`}</span>
+                <span className="text-neutral-300">Code <strong className="text-[#EDC58B]">{code.code}</strong> {code.kind === "percent" ? `· ${code.value}% off the items` : `· ${formatNaira(code.value)} off`}</span>
                 <button type="button" className="text-xs text-neutral-400 underline hover:text-red-300" onClick={() => { setCode(null); setCodeError(""); }}>Remove code</button>
               </div>
               : <div className="flex gap-2">
                 <input aria-label="Discount code" placeholder="Discount code" maxLength={30} autoCapitalize="characters" autoComplete="off" value={codeText}
                   onChange={(e) => { setCodeText(e.target.value); setCodeError(""); }}
                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyCode(); } }} className={`uppercase ${input}`} />
-                <button type="button" onClick={applyCode} disabled={codeBusy || !codeText.trim()} className="shrink-0 rounded-lg border border-[#D4AF37]/50 px-4 text-sm font-semibold text-[#D4AF37] transition hover:bg-[#D4AF37]/10 disabled:opacity-50">{codeBusy ? "Checking…" : "Apply"}</button>
+                <button type="button" onClick={applyCode} disabled={codeBusy || !codeText.trim()} className="shrink-0 rounded-lg border border-[#EDC58B]/50 px-4 text-sm font-semibold text-[#EDC58B] transition hover:bg-[#EDC58B]/10 disabled:opacity-50">{codeBusy ? "Checking…" : "Apply"}</button>
               </div>}
             {(codeError || codeProblem) && <p role="alert" className="mt-2 text-xs text-red-300">{codeError || codeProblem}</p>}
           </div>
-          <div className="mt-4 space-y-2 border-t border-[#D4AF37]/20 pt-4">
+          <div className="mt-4 space-y-2 border-t border-[#EDC58B]/20 pt-4">
             {(zones?.length > 0 || discount > 0) && <div className="flex items-center justify-between text-sm text-neutral-300">
               <span>Items</span><span>{formatNaira(subtotal)}</span>
             </div>}
-            {discount > 0 && <div className="flex items-center justify-between text-sm text-[#F0D681]">
+            {discount > 0 && <div className="flex items-center justify-between text-sm text-[#F7E0AA]">
               <span>Discount ({code.code})</span><span>−{formatNaira(discount)}</span>
             </div>}
             {zones?.length > 0 && <>
@@ -289,7 +289,7 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
             </>}
             <div className="flex items-center justify-between">
               <span className="text-sm text-neutral-300">Total</span>
-              <span className="text-2xl font-black text-[#D4AF37]">{formatNaira(total)}</span>
+              <span className="text-2xl font-black text-[#EDC58B]">{formatNaira(total)}</span>
             </div>
           </div>
           {zones?.length === 0 && <p className="mt-2 text-xs leading-5 text-neutral-500">Delivery is not included. The fee depends on your location and the Shemar team will confirm it with you.</p>}
@@ -299,8 +299,8 @@ export default function Checkout({ products, cart, setQuantity, clearCart, payme
           <h3 className="text-lg font-bold">Delivery details</h3>
           <p className="text-xs leading-5 text-neutral-400">
             {account.customer
-              ? <>Signed in as {account.customer.email}. This order will be kept in <a className="text-[#D4AF37] underline" href="#account">your account</a>.</>
-              : <><a className="text-[#D4AF37] underline" href="#account">Sign in or create an account</a> to keep your orders in one place. You can also order without one.</>}
+              ? <>Signed in as {account.customer.email}. This order will be kept in <a className="text-[#EDC58B] underline" href="#account">your account</a>.</>
+              : <><a className="text-[#EDC58B] underline" href="#account">Sign in or create an account</a> to keep your orders in one place. You can also order without one.</>}
           </p>
           {field("customer_name", "Full name", { autoComplete: "name", minLength: 2, maxLength: 120 })}
           {field("phone", "Phone number", { type: "tel", autoComplete: "tel", pattern: "\\+?[0-9 ()\\-]{7,30}", title: "Enter a phone number, for example 0801 234 5678", maxLength: 30 })}
