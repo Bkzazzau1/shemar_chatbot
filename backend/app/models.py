@@ -62,6 +62,8 @@ class Product(Base):
         return f"{size or ''}|{color or ''}"
     # Removed products are hidden, not deleted, so old orders still point at them.
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # A deleted product that past orders still point at is kept, but shown nowhere.
+    deleted: Mapped[bool] = mapped_column(Boolean, default=False)
     position: Mapped[int] = mapped_column(Integer, default=0)
 
 

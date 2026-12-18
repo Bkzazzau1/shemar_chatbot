@@ -206,6 +206,9 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
     if (!productForm.name.trim() || !productForm.category.trim() || !(naira > 0)) {
       setError("Enter a name, choose a category and enter a price in naira."); return;
     }
+    if (productForm.spin_images.length > 0 && productForm.spin_images.length < MIN_SPIN_PHOTOS) {
+      setError(`The 360° spin needs at least ${MIN_SPIN_PHOTOS} photos and has ${productForm.spin_images.length}. Add ${MIN_SPIN_PHOTOS - productForm.spin_images.length} more, or remove the 360° photos.`); return;
+    }
     // A new piece needs its front photo before it goes into the shop.
     if (!editing && !productForm.image.trim()) { setError("Upload the front photo before adding the product."); return; }
     if (Object.values(productForm.stock).some((left) => String(left).trim() !== "" && !/^\d{1,6}$/.test(String(left).trim()))) {
@@ -280,27 +283,30 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
 
   // Photos taken in a circle round the piece. They are put in file-name order (1, 2, … 10, 11),
   // which is the order they are shown in as the customer spins the piece.
+  // 360° photos are added to the ones already there, one at a time or many together.
+  // Within one pick they go in name order (1, 2, 3…), the order the piece turns in.
   const uploadSpinPhotos = async (event) => {
     const files = [...event.target.files].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
     event.target.value = "";
     if (!files.length) return;
-    if (files.length < MIN_SPIN_PHOTOS || files.length > MAX_SPIN_PHOTOS) {
-      setError(`Choose between ${MIN_SPIN_PHOTOS} and ${MAX_SPIN_PHOTOS} photos for the 360° spin. You chose ${files.length}.`); return;
+    const room = MAX_SPIN_PHOTOS - productForm.spin_images.length;
+    if (files.length > room) {
+      setError(`A 360° spin holds up to ${MAX_SPIN_PHOTOS} photos. You can add ${room} more; you chose ${files.length}.`); return;
     }
     setUploading(true);
     setError("");
     try {
-      const urls = [];
-      for (const file of files) {
-        setSpinProgress(`${urls.length + 1} of ${files.length}`);
-        const { blob, cutout } = await preparePhoto(file);
-        const saved = await run(() => api.uploadPhoto(token, blob));
-        if (!saved) return;  // run() has already shown why; the old spin photos are kept.
-        urls.push(saved.url + (cutout ? "#cutout" : ""));
+      for (const [index, file] of files.entries()) {
+        setSpinProgress(`${index + 1} of ${files.length}`);
+        let prepared;
+        try { prepared = await preparePhoto(file); } catch {
+          setError(`"${file.name}" could not be read as a photo. Choose PNG, JPEG or WebP images. The photos before it were added.`); return;
+        }
+        const saved = await run(() => api.uploadPhoto(token, prepared.blob));
+        if (!saved) return;  // run() has already shown why; the photos before this one were added.
+        const url = saved.url + (prepared.cutout ? "#cutout" : "");
+        setProductForm((x) => ({ ...x, spin_images: [...x.spin_images, url] }));
       }
-      setProductForm((x) => ({ ...x, spin_images: urls }));
-    } catch {
-      setError("One of those files could not be read as a photo. Choose PNG, JPEG or WebP images.");
     } finally {
       setUploading(false);
       setSpinProgress("");
@@ -387,8 +393,10 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
       </div>
       {showPassword && <PasswordForm token={token} onDone={() => { setShowPassword(false); setNotice("Password changed."); }} />}
       {showWhatsApp && <WhatsAppForm token={token} onDone={(text) => { setShowWhatsApp(false); setNotice(text); }} />}
-      {notice && <p className="mt-4 text-sm text-[#EDC58B]" role="status">{notice}</p>}
-      {error && <p className="mt-4 text-sm text-red-300" role="alert">{error}</p>}
+      {(notice || error) && <div className="sticky top-3 z-30 mt-4 space-y-2">
+        {notice && <p className="rounded-xl border border-[#EDC58B]/40 bg-[#1a160f] px-4 py-3 text-sm text-[#EDC58B] shadow-lg shadow-black/60" role="status">{notice}</p>}
+        {error && <p className="rounded-xl border border-red-400/50 bg-[#2a1212] px-4 py-3 text-sm text-red-200 shadow-lg shadow-black/60" role="alert">{error}</p>}
+      </div>}
 
       {view === "FAQs" && <form onSubmit={submitFaq} className="mt-5 grid gap-3 rounded-2xl border border-[#EDC58B]/20 bg-[#111111] p-4 md:grid-cols-[1fr_1fr_2fr_auto]">
         <input aria-label="Intent name" placeholder="Intent name" value={faqForm.intent}
@@ -462,16 +470,28 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
           {side === "front" && productForm.image && !/^https:\/\//.test(productForm.image) && <span className="text-xs text-neutral-500">This piece uses one of the shop's built-in pictures. Upload a photo to replace it.</span>}
           {side === "back" && <span className="text-xs text-neutral-500">Customers turn the piece round on its page to see the back.</span>}
         </div>)}
-        <div className="flex flex-wrap items-center gap-3 md:col-span-5">
-          <label className={`${plainButton} cursor-pointer ${uploading ? "opacity-60" : ""}`}>
-            {spinProgress ? `Uploading ${spinProgress}…` : `${productForm.spin_images.length ? "Replace" : "Upload"} 360° photos`}
-            <input type="file" multiple accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={uploading} onChange={uploadSpinPhotos} />
-          </label>
-          {productForm.spin_images.length > 0 && <>
-            <span className="text-xs text-neutral-300">{productForm.spin_images.length} photos in the spin</span>
-            <button type="button" className="text-xs text-red-300 underline" onClick={() => setProductForm((x) => ({ ...x, spin_images: [] }))}>Remove 360° photos</button>
-          </>}
-          <span className="text-xs text-neutral-500">Choose {MIN_SPIN_PHOTOS} to {MAX_SPIN_PHOTOS} photos taken in a circle round the piece, named in order (1, 2, 3…), starting from the front.</span>
+        <div className="md:col-span-5">
+          <div className="flex flex-wrap items-center gap-3">
+            <label className={`${plainButton} cursor-pointer ${uploading ? "opacity-60" : ""}`}>
+              {spinProgress ? `Uploading ${spinProgress}…` : productForm.spin_images.length ? "Add more 360° photos" : "Add 360° photos"}
+              <input type="file" multiple data-spin accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={uploading} onChange={uploadSpinPhotos} />
+            </label>
+            {productForm.spin_images.length > 0 && <>
+              <span className={`text-xs ${productForm.spin_images.length < MIN_SPIN_PHOTOS ? "text-[#F7E0AA]" : "text-neutral-300"}`}>
+                {productForm.spin_images.length} of at least {MIN_SPIN_PHOTOS} photos added{productForm.spin_images.length < MIN_SPIN_PHOTOS ? `. Add ${MIN_SPIN_PHOTOS - productForm.spin_images.length} more for the spin to work.` : ". The spin is ready."}
+              </span>
+              <button type="button" className="text-xs text-red-300 underline" onClick={() => setProductForm((x) => ({ ...x, spin_images: [] }))}>Remove all 360° photos</button>
+            </>}
+          </div>
+          <p className="mt-2 text-xs text-neutral-500">Photos taken in a circle round the piece, starting from the front: {MIN_SPIN_PHOTOS} or more, up to {MAX_SPIN_PHOTOS}. Add them one at a time in order, or choose several together (hold Ctrl and click each photo, or press Ctrl+A for all in the folder). Chosen together, they are ordered by file name (1, 2, 3…).</p>
+          {productForm.spin_images.length > 0 && <div className="mt-3 flex flex-wrap gap-3">
+            {productForm.spin_images.map((src, index) => <span key={src} className="relative">
+              <img src={src.split("#")[0]} alt={`360° photo ${index + 1}`} className="h-16 w-16 rounded-lg border border-white/15 bg-black object-contain" />
+              <span className="absolute bottom-0 left-0 rounded-bl-lg rounded-tr-lg bg-black/80 px-1.5 text-[10px] text-neutral-200">{index + 1}</span>
+              <button type="button" aria-label={`Remove 360° photo ${index + 1}`} className="absolute -right-2 -top-2 rounded-full border border-white/20 bg-black px-1.5 text-xs text-red-300"
+                onClick={() => setProductForm((x) => ({ ...x, spin_images: x.spin_images.filter((_, i) => i !== index) }))}>×</button>
+            </span>)}
+          </div>}
         </div>
         <div className="flex flex-wrap items-center gap-3 md:col-span-5">
           <label className={`${plainButton} cursor-pointer ${uploading ? "opacity-60" : ""}`}>
@@ -581,10 +601,17 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
             {Object.keys(row.stock || {}).length > 0 && <p className="mt-1 text-xs text-neutral-400">
               Stock: {variantsOf(row.sizes || [], row.colors || []).filter(([key]) => key in row.stock).map(([key, label]) => `${label === "This piece" ? "" : `${label} `}${row.stock[key]}`).join(", ")}
             </p>}
-            <button className="mt-3 text-[#EDC58B] underline" onClick={() => {
-              setEditing(row.id); setError("");
-              setProductForm({ name: row.name, category: row.category, price: String(row.price_kobo / 100), description: row.description || "", image: row.image || "", image_back: row.image_back || "", spin_images: row.spin_images || [], sizes: (row.sizes || []).join(", "), colors: (row.colors || []).join(", "), gallery: row.gallery || [], stock: Object.fromEntries(Object.entries(row.stock || {}).map(([key, left]) => [key, String(left)])), in_stock: row.in_stock, active: row.active });
-            }}>Edit</button>
+            <div className="mt-3 flex gap-4">
+              <button className="text-[#EDC58B] underline" onClick={() => {
+                setEditing(row.id); setError("");
+                setProductForm({ name: row.name, category: row.category, price: String(row.price_kobo / 100), description: row.description || "", image: row.image || "", image_back: row.image_back || "", spin_images: row.spin_images || [], sizes: (row.sizes || []).join(", "), colors: (row.colors || []).join(", "), gallery: row.gallery || [], stock: Object.fromEntries(Object.entries(row.stock || {}).map(([key, left]) => [key, String(left)])), in_stock: row.in_stock, active: row.active });
+              }}>Edit</button>
+              <button className="text-red-300 underline" onClick={async () => {
+                if (!window.confirm(`Delete "${row.name}" for good? It will be removed from the shop and this list. This cannot be undone.`)) return;
+                if (await run(() => api.deleteProduct(token, row.id)) !== undefined) setNotice(`"${row.name}" was deleted.`);
+                clearForms(); await load(); onProductsChanged();
+              }}>Delete</button>
+            </div>
           </>}
           {view === "Categories" && <>
             <h3 className="font-bold text-[#EDC58B]">{row.name}</h3>

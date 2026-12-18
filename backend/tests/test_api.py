@@ -747,3 +747,30 @@ def test_categories_are_managed_in_the_console(client, admin):
     names = [row["name"] for row in client.get("/admin/categories", headers=admin).json()]
     assert "Ladies Wear" not in names and "Skirts" in names
     assert client.delete("/admin/categories/999999", headers=admin).status_code == 404
+
+
+def test_a_product_can_be_deleted(client, admin):
+    assert client.delete("/admin/products/1").status_code == 401
+    made = client.post("/admin/products", json={"name": "Pleated skirt", "category": "Skirts", "price_kobo": 1050000}, headers=admin).json()
+    assert client.delete(f"/admin/products/{made['id']}", headers=admin).status_code == 204
+    assert client.delete(f"/admin/products/{made['id']}", headers=admin).status_code == 404
+    assert made["id"] not in [row["id"] for row in client.get("/admin/products", headers=admin).json()]
+    # With its only product gone, the category is empty and can be deleted too.
+    skirts = [row for row in client.get("/admin/categories", headers=admin).json() if row["name"] == "Skirts"][0]
+    assert skirts["products"] == 0
+
+    # A product someone has ordered disappears from the shop and the console, but the order keeps it.
+    product = client.get("/products").json()[0]
+    order = client.post("/orders", json={**CUSTOMER, "items": [{"product_id": product["id"], "quantity": 1}]})
+    assert order.status_code == 201
+    before = client.get("/admin/summary", headers=admin).json()["products"]
+    assert client.delete(f"/admin/products/{product['id']}", headers=admin).status_code == 204
+    assert product["id"] not in [row["id"] for row in client.get("/products").json()]
+    assert product["id"] not in [row["id"] for row in client.get("/admin/products", headers=admin).json()]
+    assert client.get("/admin/summary", headers=admin).json()["products"] == before - 1
+    kept = client.get("/admin/orders", headers=admin).json()[0]
+    assert kept["items"][0]["name"] == product["name"]
+    assert client.put(f"/admin/products/{product['id']}", json={"name": "x", "category": "y", "price_kobo": 100}, headers=admin).status_code == 404
+    # It can no longer be ordered.
+    again = client.post("/orders", json={**CUSTOMER, "items": [{"product_id": product["id"], "quantity": 1}]})
+    assert again.status_code in (400, 404, 409, 422)

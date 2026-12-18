@@ -20,7 +20,8 @@ settings = get_settings()
 ADDED_COLUMNS = {
     "products": {"image_back": "VARCHAR(500)", "spin_images": "JSON", "sizes": "JSON", "colors": "JSON",
                  "stock": "JSON", "gallery": "JSON", "description": "TEXT",
-                 "review_count": "INTEGER NOT NULL DEFAULT 0"},
+                 "review_count": "INTEGER NOT NULL DEFAULT 0",
+                 "deleted": "BOOLEAN NOT NULL DEFAULT FALSE"},
     "order_items": {"size": "VARCHAR(40)", "color": "VARCHAR(40)"},
     "orders": {
         "customer_id": "INTEGER REFERENCES customers(id)",

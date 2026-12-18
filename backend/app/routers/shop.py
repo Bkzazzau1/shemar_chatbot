@@ -19,7 +19,7 @@ def all_faqs(db: Session) -> list[Faq]:
 
 
 def visible_products(db: Session) -> list[Product]:
-    return list(db.scalars(select(Product).where(Product.active).order_by(Product.position, Product.id)))
+    return list(db.scalars(select(Product).where(Product.active, ~Product.deleted).order_by(Product.position, Product.id)))
 
 
 def whatsapp_number(db: Session) -> str:

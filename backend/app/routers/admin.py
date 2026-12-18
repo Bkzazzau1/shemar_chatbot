@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import gemini, mailer, paystack, schemas
 from ..config import get_settings
 from ..db import get_db
-from ..models import AdminUser, Category, Conversation, Customer, DeliveryZone, DiscountCode, Escalation, Faq, Feedback, Order, Product, Review, Setting
+from ..models import AdminUser, Category, Conversation, Customer, DeliveryZone, DiscountCode, Escalation, Faq, Feedback, Order, OrderItem, Product, Review, Setting
 from .orders import move_stock
 from .reviews import refresh_rating
 from ..security import hash_password, limiter, make_token, require_admin, verify_password
@@ -51,7 +51,7 @@ def summary(db: Session = Depends(get_db)):
         "faqs": count(db, Faq),
         "feedback": count(db, Feedback),
         "pending_escalations": count(db, Escalation, Escalation.status == "Pending"),
-        "products": count(db, Product, Product.active),
+        "products": count(db, Product, Product.active, ~Product.deleted),
         "orders": count(db, Order),
         "reviews": count(db, Review),
         "customers": count(db, Customer),
@@ -151,7 +151,8 @@ def set_escalation_status(escalation_id: int, body: schemas.EscalationStatusIn, 
 
 @secured.get("/products", response_model=list[schemas.AdminProductOut])
 def products(db: Session = Depends(get_db)):
-    return list(db.scalars(select(Product).order_by(Product.active.desc(), Product.position, Product.id)))
+    return list(db.scalars(select(Product).where(~Product.deleted)
+                           .order_by(Product.active.desc(), Product.position, Product.id)))
 
 
 @secured.post("/products", response_model=schemas.AdminProductOut, status_code=201)
@@ -167,13 +168,30 @@ def create_product(body: schemas.ProductIn, db: Session = Depends(get_db)):
 @secured.put("/products/{product_id}", response_model=schemas.AdminProductOut)
 def update_product(product_id: int, body: schemas.ProductIn, db: Session = Depends(get_db)):
     row = db.get(Product, product_id)
-    if not row:
+    if not row or row.deleted:
         raise HTTPException(404, "Product not found.")
     for field, value in body.model_dump().items():
         setattr(row, field, value)
     row.category = listed_category(db, body.category)
     db.commit()
     return row
+
+
+@secured.delete("/products/{product_id}", status_code=204)
+def delete_product(product_id: int, db: Session = Depends(get_db)):
+    """Removes a product for good. One that customers have ordered stays in the database,
+    hidden everywhere, so those orders keep their record of it."""
+    row = db.get(Product, product_id)
+    if not row or row.deleted:
+        raise HTTPException(404, "Product not found.")
+    if count(db, OrderItem, OrderItem.product_id == row.id):
+        row.deleted, row.active = True, False
+    else:
+        for review in db.scalars(select(Review).where(Review.product_id == row.id)):
+            db.delete(review)
+        db.flush()
+        db.delete(row)
+    db.commit()
 
 
 # Product categories
@@ -195,7 +213,7 @@ def listed_category(db: Session, name: str) -> str:
 
 def sync_categories(db: Session) -> None:
     """Lists every category a product already uses. Run at startup, for products older than the list."""
-    for name in db.scalars(select(Product.category).distinct()):
+    for name in db.scalars(select(Product.category).where(~Product.deleted).distinct()):
         if name and name.strip():
             listed_category(db, name)
             db.flush()
@@ -203,7 +221,7 @@ def sync_categories(db: Session) -> None:
 
 
 def category_out(db: Session, row: Category) -> dict:
-    return {"id": row.id, "name": row.name, "products": count(db, Product, Product.category == row.name)}
+    return {"id": row.id, "name": row.name, "products": count(db, Product, Product.category == row.name, ~Product.deleted)}
 
 
 @secured.get("/categories", response_model=list[schemas.CategoryOut])
@@ -231,7 +249,7 @@ def rename_category(category_id: int, body: schemas.CategoryIn, db: Session = De
     if other and other.id != row.id:
         raise HTTPException(409, "Another category already has that name.")
     # Every product in the category moves to the new name with it.
-    for product in db.scalars(select(Product).where(Product.category == row.name)):
+    for product in db.scalars(select(Product).where(Product.category == row.name, ~Product.deleted)):
         product.category = body.name
     row.name = body.name
     db.commit()
@@ -243,7 +261,7 @@ def delete_category(category_id: int, db: Session = Depends(get_db)):
     row = db.get(Category, category_id)
     if not row:
         raise HTTPException(404, "Category not found.")
-    used = count(db, Product, Product.category == row.name)
+    used = count(db, Product, Product.category == row.name, ~Product.deleted)
     if used:
         raise HTTPException(409, f"{used} product{'s' if used != 1 else ''} still in this category. "
                                  "Move them to another category first, or rename this one.")
