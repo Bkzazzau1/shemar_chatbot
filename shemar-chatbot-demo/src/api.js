@@ -113,6 +113,9 @@ export const api = {
   deleteReview: (token, id) => request(`/admin/reviews/${id}`, { method: "DELETE", token }),
   saveProduct: (token, id, body) =>
     request(id ? `/admin/products/${id}` : "/admin/products", { method: id ? "PUT" : "POST", token, body }),
+  saveCategory: (token, id, name) =>
+    request(id ? `/admin/categories/${id}` : "/admin/categories", { method: id ? "PUT" : "POST", token, body: { name } }),
+  deleteCategory: (token, id) => request(`/admin/categories/${id}`, { method: "DELETE", token }),
   saveDeliveryZone: (token, id, body) =>
     request(id ? `/admin/delivery-zones/${id}` : "/admin/delivery-zones", { method: id ? "PUT" : "POST", token, body }),
   deleteDeliveryZone: (token, id) => request(`/admin/delivery-zones/${id}`, { method: "DELETE", token }),

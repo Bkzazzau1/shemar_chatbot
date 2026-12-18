@@ -52,6 +52,8 @@ async def lifespan(app: FastAPI):
         for product in db.scalars(select(Product)):
             reviews.refresh_rating(db, product)
         db.commit()
+        # Categories that products already use are listed for the console's Categories page.
+        admin.sync_categories(db)
     yield
 
 

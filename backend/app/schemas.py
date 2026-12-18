@@ -390,3 +390,18 @@ class WhatsAppIn(BaseModel):
 
 class WhatsAppOut(BaseModel):
     whatsapp: str
+
+
+class CategoryIn(BaseModel):
+    name: Text(1, 80)
+
+    @field_validator("name")
+    @classmethod
+    def one_space_between_words(cls, value: str) -> str:
+        return re.sub(r"\s+", " ", value)
+
+
+class CategoryOut(Out):
+    id: int
+    name: str
+    products: int = 0

@@ -714,3 +714,36 @@ def test_whatsapp_number_is_set_by_the_admin_only(client, admin):
     # A blank number turns the button off.
     assert client.put("/admin/whatsapp", json={"number": "  "}, headers=admin).json() == {"whatsapp": ""}
     assert client.get("/config").json()["whatsapp"] == ""
+
+
+def test_categories_are_managed_in_the_console(client, admin):
+    assert client.get("/admin/categories").status_code == 401
+    product = {"name": "Pleated skirt", "category": "  ladies   wears ", "price_kobo": 1050000}
+    made = client.post("/admin/products", json=product, headers=admin).json()
+    assert made["category"] == "ladies wears"  # A product's new category joins the list.
+    listed = {row["name"]: row for row in client.get("/admin/categories", headers=admin).json()}
+    assert listed["ladies wears"]["products"] == 1
+
+    added = client.post("/admin/categories", json={"name": "Skirts"}, headers=admin)
+    assert added.status_code == 201 and added.json()["products"] == 0
+    assert client.post("/admin/categories", json={"name": "skirts"}, headers=admin).status_code == 409
+    # A product saved with another spelling takes the listed one.
+    second = client.post("/admin/products", json={**product, "name": "Mini skirt", "category": "SKIRTS"}, headers=admin).json()
+    assert second["category"] == "Skirts"
+
+    # Renaming moves the products along; a name already in use is refused.
+    old = listed["ladies wears"]["id"]
+    assert client.put(f"/admin/categories/{old}", json={"name": "Skirts"}, headers=admin).status_code == 409
+    renamed = client.put(f"/admin/categories/{old}", json={"name": "Ladies Wear"}, headers=admin)
+    assert renamed.status_code == 200 and renamed.json() == {"id": old, "name": "Ladies Wear", "products": 1}
+    shop = {row["name"]: row["category"] for row in client.get("/products").json()}
+    assert shop["Pleated skirt"] == "Ladies Wear"
+
+    # A category with products cannot be deleted; an empty one can.
+    assert client.delete(f"/admin/categories/{old}", headers=admin).status_code == 409
+    moved = client.put(f"/admin/products/{made['id']}", json={**product, "category": "Skirts"}, headers=admin)
+    assert moved.json()["category"] == "Skirts"
+    assert client.delete(f"/admin/categories/{old}", headers=admin).status_code == 204
+    names = [row["name"] for row in client.get("/admin/categories", headers=admin).json()]
+    assert "Ladies Wear" not in names and "Skirts" in names
+    assert client.delete("/admin/categories/999999", headers=admin).status_code == 404

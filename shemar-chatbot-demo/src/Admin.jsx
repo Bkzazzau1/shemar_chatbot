@@ -12,7 +12,7 @@ const ORDER_STATUSES = {
 };
 const VIEWS = {
   FAQs: "faqs", Conversations: "conversations", Feedback: "feedback",
-  "Support requests": "escalations", Products: "products", Delivery: "delivery-zones", Orders: "orders", Discounts: "discounts", Reviews: "reviews", Customers: "customers",
+  "Support requests": "escalations", Products: "products", Categories: "categories", Delivery: "delivery-zones", Orders: "orders", Discounts: "discounts", Reviews: "reviews", Customers: "customers",
 };
 const MIN_SPIN_PHOTOS = 4;
 const MAX_SPIN_PHOTOS = 72;
@@ -116,6 +116,9 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
   const [faqForm, setFaqForm] = useState(emptyFaq);
   const [productForm, setProductForm] = useState(emptyProduct);
   const [zoneForm, setZoneForm] = useState(emptyZone);
+  const [categoryName, setCategoryName] = useState("");
+  // The managed list of categories, for the picker on the Products page.
+  const [categoryList, setCategoryList] = useState([]);
   const [discountForm, setDiscountForm] = useState(emptyDiscount);
   const [showPassword, setShowPassword] = useState(false);
   const [showWhatsApp, setShowWhatsApp] = useState(false);
@@ -132,7 +135,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
     } catch { /* Sign-in then lasts only until the page is reloaded. */ }
     setToken(value);
   };
-  const clearForms = () => { setEditing(null); setNewCategory(null); setFaqForm(emptyFaq); setProductForm(emptyProduct); setZoneForm(emptyZone); setDiscountForm(emptyDiscount); };
+  const clearForms = () => { setEditing(null); setNewCategory(null); setCategoryName(""); setFaqForm(emptyFaq); setProductForm(emptyProduct); setZoneForm(emptyZone); setDiscountForm(emptyDiscount); };
 
   // Runs an admin request; an expired or rejected sign-in returns to the sign-in form.
   const run = useCallback(async (action) => {
@@ -159,6 +162,10 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
     ]);
     if (counts) setSummary(counts);
     if (list) setRows({ view, list });
+    if (view === "Products" || view === "Categories") {
+      const listed = view === "Categories" ? list : await run(() => api.adminGet(token, "categories"));
+      if (listed) { setCategoryList(listed.map((row) => row.name)); setExtraCategories([]); }
+    }
   }, [token, view, run]);
 
   useEffect(() => { clearForms(); load(); }, [load]);
@@ -222,7 +229,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
   const shown = rows?.view === view ? rows.list : null;
   // The category picker: every category a product already has, plus ones just added here.
   const sameText = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
-  const categories = [...(view === "Products" && shown ? shown.map((row) => row.category) : []), ...extraCategories, productForm.category]
+  const categories = [...categoryList, ...(view === "Products" && shown ? shown.map((row) => row.category) : []), ...extraCategories, productForm.category]
     .filter((name, index, all) => name && name.trim() && all.findIndex((other) => sameText(other, name)) === index)
     .sort((a, b) => a.localeCompare(b));
   const addCategory = () => {
@@ -232,6 +239,15 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
     if (!existing) setExtraCategories((all) => [...all, name]);
     setProductForm((x) => ({ ...x, category: existing || name }));
     setNewCategory(null); setError("");
+  };
+  const submitCategory = async (event) => {
+    event.preventDefault();
+    const name = categoryName.trim().replace(/\s+/g, " ");
+    if (!name) { setError("Type the category name."); return; }
+    if (await run(() => api.saveCategory(token, editing, name))) {
+      setNotice(editing ? `Category renamed to "${name}". Its products moved with it.` : `Category "${name}" added.`);
+      clearForms(); await load(); if (editing) onProductsChanged();
+    }
   };
   const submitZone = async (event) => {
     event.preventDefault();
@@ -508,6 +524,19 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
         </form>
       </>}
 
+      {view === "Categories" && <>
+        <p className="mt-5 max-w-3xl text-sm leading-6 text-neutral-400">
+          These are the categories you choose from when adding a product. Customers see a category in the shop once it has at least one product shown.
+          Renaming a category renames it on all its products. A category can be deleted only when no product is in it.
+        </p>
+        <form onSubmit={submitCategory} className="mt-4 grid gap-3 rounded-2xl border border-[#EDC58B]/20 bg-[#111111] p-4 md:grid-cols-[1fr_auto]">
+          <input aria-label="Category name" placeholder="Category name, for example Skirts" value={categoryName} maxLength={80}
+            onChange={(e) => setCategoryName(e.target.value)} className={input} />
+          <div className="flex gap-2"><button type="submit" className={goldButton}>{editing ? "Save new name" : "Add category"}</button>
+            <button type="button" onClick={clearForms} className={plainButton}>{editing ? "Cancel" : "Clear"}</button></div>
+        </form>
+      </>}
+
       {view === "Delivery" && <>
         <p className="mt-5 max-w-3xl text-sm leading-6 text-neutral-400">
           Customers choose one of these areas at checkout and its fee is added to their total.
@@ -556,6 +585,20 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
               setEditing(row.id); setError("");
               setProductForm({ name: row.name, category: row.category, price: String(row.price_kobo / 100), description: row.description || "", image: row.image || "", image_back: row.image_back || "", spin_images: row.spin_images || [], sizes: (row.sizes || []).join(", "), colors: (row.colors || []).join(", "), gallery: row.gallery || [], stock: Object.fromEntries(Object.entries(row.stock || {}).map(([key, left]) => [key, String(left)])), in_stock: row.in_stock, active: row.active });
             }}>Edit</button>
+          </>}
+          {view === "Categories" && <>
+            <h3 className="font-bold text-[#EDC58B]">{row.name}</h3>
+            <p className="mt-2 text-neutral-400">{row.products === 0 ? "No products yet" : `${row.products} product${row.products === 1 ? "" : "s"}`}</p>
+            <div className="mt-3 flex gap-4">
+              <button className="text-[#EDC58B] underline" onClick={() => { setEditing(row.id); setCategoryName(row.name); setError(""); setNotice(""); }}>Rename</button>
+              {row.products === 0
+                ? <button className="text-red-300 underline" onClick={async () => {
+                  if (!window.confirm(`Delete the "${row.name}" category?`)) return;
+                  if (await run(() => api.deleteCategory(token, row.id)) !== undefined) setNotice(`Category "${row.name}" deleted.`);
+                  clearForms(); await load();
+                }}>Delete</button>
+                : <span className="text-xs text-neutral-500">Move its products to another category before deleting.</span>}
+            </div>
           </>}
           {view === "Delivery" && <>
             <h3 className="font-bold text-[#EDC58B]">{row.name}</h3>

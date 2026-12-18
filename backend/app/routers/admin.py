@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import gemini, mailer, paystack, schemas
 from ..config import get_settings
 from ..db import get_db
-from ..models import AdminUser, Conversation, Customer, DeliveryZone, DiscountCode, Escalation, Faq, Feedback, Order, Product, Review, Setting
+from ..models import AdminUser, Category, Conversation, Customer, DeliveryZone, DiscountCode, Escalation, Faq, Feedback, Order, Product, Review, Setting
 from .orders import move_stock
 from .reviews import refresh_rating
 from ..security import hash_password, limiter, make_token, require_admin, verify_password
@@ -158,6 +158,7 @@ def products(db: Session = Depends(get_db)):
 def create_product(body: schemas.ProductIn, db: Session = Depends(get_db)):
     last = db.scalar(select(func.max(Product.position)))
     row = Product(position=(last if last is not None else -1) + 1, **body.model_dump())
+    row.category = listed_category(db, body.category)
     db.add(row)
     db.commit()
     return row
@@ -170,8 +171,84 @@ def update_product(product_id: int, body: schemas.ProductIn, db: Session = Depen
         raise HTTPException(404, "Product not found.")
     for field, value in body.model_dump().items():
         setattr(row, field, value)
+    row.category = listed_category(db, body.category)
     db.commit()
     return row
+
+
+# Product categories
+
+def find_category(db: Session, name: str) -> Category | None:
+    return db.scalar(select(Category).where(func.lower(Category.name) == name.lower()))
+
+
+def listed_category(db: Session, name: str) -> str:
+    """The category's name as it is listed, adding it to the list when it is new.
+    "bags" for a product becomes the listed "Bags", so one category never has two spellings."""
+    name = " ".join(name.split())
+    row = find_category(db, name)
+    if not row:
+        row = Category(name=name)
+        db.add(row)
+    return row.name
+
+
+def sync_categories(db: Session) -> None:
+    """Lists every category a product already uses. Run at startup, for products older than the list."""
+    for name in db.scalars(select(Product.category).distinct()):
+        if name and name.strip():
+            listed_category(db, name)
+            db.flush()
+    db.commit()
+
+
+def category_out(db: Session, row: Category) -> dict:
+    return {"id": row.id, "name": row.name, "products": count(db, Product, Product.category == row.name)}
+
+
+@secured.get("/categories", response_model=list[schemas.CategoryOut])
+def categories(db: Session = Depends(get_db)):
+    rows = db.scalars(select(Category).order_by(func.lower(Category.name)))
+    return [category_out(db, row) for row in rows]
+
+
+@secured.post("/categories", response_model=schemas.CategoryOut, status_code=201)
+def create_category(body: schemas.CategoryIn, db: Session = Depends(get_db)):
+    if find_category(db, body.name):
+        raise HTTPException(409, "That category already exists.")
+    row = Category(name=body.name)
+    db.add(row)
+    db.commit()
+    return category_out(db, row)
+
+
+@secured.put("/categories/{category_id}", response_model=schemas.CategoryOut)
+def rename_category(category_id: int, body: schemas.CategoryIn, db: Session = Depends(get_db)):
+    row = db.get(Category, category_id)
+    if not row:
+        raise HTTPException(404, "Category not found.")
+    other = find_category(db, body.name)
+    if other and other.id != row.id:
+        raise HTTPException(409, "Another category already has that name.")
+    # Every product in the category moves to the new name with it.
+    for product in db.scalars(select(Product).where(Product.category == row.name)):
+        product.category = body.name
+    row.name = body.name
+    db.commit()
+    return category_out(db, row)
+
+
+@secured.delete("/categories/{category_id}", status_code=204)
+def delete_category(category_id: int, db: Session = Depends(get_db)):
+    row = db.get(Category, category_id)
+    if not row:
+        raise HTTPException(404, "Category not found.")
+    used = count(db, Product, Product.category == row.name)
+    if used:
+        raise HTTPException(409, f"{used} product{'s' if used != 1 else ''} still in this category. "
+                                 "Move them to another category first, or rename this one.")
+    db.delete(row)
+    db.commit()
 
 
 # Delivery areas and fees
