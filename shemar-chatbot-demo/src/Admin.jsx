@@ -121,6 +121,9 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
   const [showWhatsApp, setShowWhatsApp] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [spinProgress, setSpinProgress] = useState("");
+  // Categories typed in this visit that no saved product uses yet, and the box for typing a new one.
+  const [extraCategories, setExtraCategories] = useState([]);
+  const [newCategory, setNewCategory] = useState(null);
 
   const saveToken = (value) => {
     try {
@@ -129,7 +132,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
     } catch { /* Sign-in then lasts only until the page is reloaded. */ }
     setToken(value);
   };
-  const clearForms = () => { setEditing(null); setFaqForm(emptyFaq); setProductForm(emptyProduct); setZoneForm(emptyZone); setDiscountForm(emptyDiscount); };
+  const clearForms = () => { setEditing(null); setNewCategory(null); setFaqForm(emptyFaq); setProductForm(emptyProduct); setZoneForm(emptyZone); setDiscountForm(emptyDiscount); };
 
   // Runs an admin request; an expired or rejected sign-in returns to the sign-in form.
   const run = useCallback(async (action) => {
@@ -191,9 +194,13 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
   const submitProduct = async (event) => {
     event.preventDefault();
     const naira = Number(String(productForm.price).replace(/[₦,\s]/g, ""));
+    if (uploading) { setError("Wait for the photos to finish uploading, then save."); return; }
+    if (newCategory !== null && newCategory.trim()) { setError("Press Add next to the new category first, or cancel it."); return; }
     if (!productForm.name.trim() || !productForm.category.trim() || !(naira > 0)) {
-      setError("Enter a name, a category and a price in naira."); return;
+      setError("Enter a name, choose a category and enter a price in naira."); return;
     }
+    // A new piece needs its front photo before it goes into the shop.
+    if (!editing && !productForm.image.trim()) { setError("Upload the front photo before adding the product."); return; }
     if (Object.values(productForm.stock).some((left) => String(left).trim() !== "" && !/^\d{1,6}$/.test(String(left).trim()))) {
       setError("Stock quantities must be whole numbers, 0 or more. Leave a box empty if you do not count that one."); return;
     }
@@ -213,6 +220,19 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
   };
 
   const shown = rows?.view === view ? rows.list : null;
+  // The category picker: every category a product already has, plus ones just added here.
+  const sameText = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const categories = [...(view === "Products" && shown ? shown.map((row) => row.category) : []), ...extraCategories, productForm.category]
+    .filter((name, index, all) => name && name.trim() && all.findIndex((other) => sameText(other, name)) === index)
+    .sort((a, b) => a.localeCompare(b));
+  const addCategory = () => {
+    const name = (newCategory || "").trim().replace(/\s+/g, " ");
+    if (!name) { setError("Type the name of the new category."); return; }
+    const existing = categories.find((other) => sameText(other, name));  // The same name again picks the one already there.
+    if (!existing) setExtraCategories((all) => [...all, name]);
+    setProductForm((x) => ({ ...x, category: existing || name }));
+    setNewCategory(null); setError("");
+  };
   const submitZone = async (event) => {
     event.preventDefault();
     const naira = Number(String(zoneForm.fee).replace(/[₦,\s]/g, ""));
@@ -365,17 +385,32 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
           <button type="button" onClick={clearForms} className={plainButton}>Clear</button></div>
       </form>}
 
-      {view === "Products" && <form onSubmit={submitProduct} className="mt-5 grid gap-3 rounded-2xl border border-[#EDC58B]/20 bg-[#111111] p-4 md:grid-cols-[2fr_1fr_1fr_2fr_auto]">
-        <input aria-label="Product name" placeholder="Product name" value={productForm.name}
-          onChange={(e) => setProductForm((x) => ({ ...x, name: e.target.value }))} className={input} />
-        <input aria-label="Category" placeholder="Category" value={productForm.category}
-          onChange={(e) => setProductForm((x) => ({ ...x, category: e.target.value }))} className={input} />
+      {view === "Products" && <form onSubmit={submitProduct} className="mt-5 grid gap-3 rounded-2xl border border-[#EDC58B]/20 bg-[#111111] p-4 md:grid-cols-5">
+        <div className="md:col-span-5">
+          <h3 className="text-sm font-semibold text-[#EDC58B]">{editing ? `Editing: ${productForm.name || "product"}` : "Add a new product"}</h3>
+          <p className="mt-1 text-xs text-neutral-500">Fill in the details and upload the photos first. Nothing is saved or shown in the shop until you press the {editing ? "Save changes" : "Add product"} button at the bottom.</p>
+        </div>
+        <input aria-label="Product name" placeholder="Product name" value={productForm.name} maxLength={120}
+          onChange={(e) => setProductForm((x) => ({ ...x, name: e.target.value }))} className={`${input} md:col-span-2`} />
+        <div className="md:col-span-2">
+          {newCategory === null
+            ? <select aria-label="Category" value={productForm.category} className={`${input} w-full`}
+              onChange={(e) => { if (e.target.value === "\u0000new") setNewCategory(""); else setProductForm((x) => ({ ...x, category: e.target.value })); }}>
+              <option value="">Choose a category</option>
+              {categories.map((name) => <option key={name} value={name}>{name}</option>)}
+              <option value={"\u0000new"}>+ Add a new category…</option>
+            </select>
+            : <div className="flex gap-2">
+              <input aria-label="New category name" placeholder="New category name" autoFocus maxLength={60} value={newCategory}
+                onChange={(e) => setNewCategory(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCategory(); } if (e.key === "Escape") setNewCategory(null); }}
+                className={`${input} min-w-0 flex-1`} />
+              <button type="button" onClick={addCategory} className={goldButton}>Add</button>
+              <button type="button" onClick={() => setNewCategory(null)} className={plainButton}>Cancel</button>
+            </div>}
+        </div>
         <input aria-label="Price in naira" placeholder="Price (₦)" inputMode="decimal" value={productForm.price}
           onChange={(e) => setProductForm((x) => ({ ...x, price: e.target.value }))} className={input} />
-        <input aria-label="Image link" placeholder="Image link (optional)" value={productForm.image}
-          onChange={(e) => setProductForm((x) => ({ ...x, image: e.target.value }))} className={input} />
-        <div className="flex flex-col gap-2"><button type="submit" className={goldButton}>{editing ? "Save changes" : "Add product"}</button>
-          <button type="button" onClick={clearForms} className={plainButton}>Clear</button></div>
         <textarea aria-label="Description" rows={4} maxLength={3000} value={productForm.description}
           placeholder="Description (optional): fabric, fit, what it comes with, how to care for it. Press Enter for a new paragraph."
           onChange={(e) => setProductForm((x) => ({ ...x, description: e.target.value }))} className={`${input} md:col-span-5`} />
@@ -397,6 +432,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
           </div>
           <p className="mt-2 text-xs text-neutral-500">How many you have of each. It goes down by itself with every order and comes back if you cancel the order. 0 shows as sold out. Leave a box empty to sell without counting.</p>
         </fieldset>
+        <h3 className="mt-2 text-sm font-semibold text-[#EDC58B] md:col-span-5">Photos</h3>
         {[["image", "front"], ["image_back", "back"]].map(([field, side]) => <div key={field} className="flex flex-wrap items-center gap-3 md:col-span-5">
           <label className={`${plainButton} cursor-pointer ${uploading ? "opacity-60" : ""}`}>
             {uploading ? "Uploading…" : `${productForm[field] ? "Replace" : "Upload"} ${side} photo`}
@@ -406,6 +442,8 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
             <img src={productForm[field]} alt={`Preview of the ${side} photo`} className="h-16 w-16 rounded-lg border border-white/15 bg-black object-contain" />
             <button type="button" className="text-xs text-red-300 underline" onClick={() => setProductForm((x) => ({ ...x, [field]: "" }))}>Remove {side} photo</button>
           </>}
+          {side === "front" && !productForm.image && <span className="text-xs text-neutral-500">The main picture of the piece. {editing ? "" : "Needed before you can add the product."}</span>}
+          {side === "front" && productForm.image && !/^https:\/\//.test(productForm.image) && <span className="text-xs text-neutral-500">This piece uses one of the shop's built-in pictures. Upload a photo to replace it.</span>}
           {side === "back" && <span className="text-xs text-neutral-500">Customers turn the piece round on its page to see the back.</span>}
         </div>)}
         <div className="flex flex-wrap items-center gap-3 md:col-span-5">
@@ -417,7 +455,7 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
             <span className="text-xs text-neutral-300">{productForm.spin_images.length} photos in the spin</span>
             <button type="button" className="text-xs text-red-300 underline" onClick={() => setProductForm((x) => ({ ...x, spin_images: [] }))}>Remove 360° photos</button>
           </>}
-          <span className="text-xs text-neutral-500">Choose {MIN_SPIN_PHOTOS} to {MAX_SPIN_PHOTOS} photos taken in a circle round the piece, named in order (1, 2, 3…), starting from the front. Press Save afterwards.</span>
+          <span className="text-xs text-neutral-500">Choose {MIN_SPIN_PHOTOS} to {MAX_SPIN_PHOTOS} photos taken in a circle round the piece, named in order (1, 2, 3…), starting from the front.</span>
         </div>
         <div className="flex flex-wrap items-center gap-3 md:col-span-5">
           <label className={`${plainButton} cursor-pointer ${uploading ? "opacity-60" : ""}`}>
@@ -431,11 +469,16 @@ export default function Admin({ onFaqsChanged, onProductsChanged, shopUrl = "#ho
           </span>)}
           <span className="text-xs text-neutral-500">Side views and close-ups (up to {MAX_GALLERY_PHOTOS}). They are shown next to the front and back photos on the piece's page.</span>
         </div>
-        <p className="text-xs text-neutral-500 md:col-span-5">PNG, JPEG or WebP. Photos with a transparent background look best. Press Save after uploading.</p>
+        <p className="text-xs text-neutral-500 md:col-span-5">PNG, JPEG or WebP. Photos with a transparent background look best.</p>
         <label className="flex items-center gap-2 text-xs text-neutral-300"><input type="checkbox" checked={productForm.in_stock}
           onChange={(e) => setProductForm((x) => ({ ...x, in_stock: e.target.checked }))} /> In stock</label>
         <label className="flex items-center gap-2 text-xs text-neutral-300"><input type="checkbox" checked={productForm.active}
           onChange={(e) => setProductForm((x) => ({ ...x, active: e.target.checked }))} /> Shown in the shop</label>
+        <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-white/10 pt-4 md:col-span-5">
+          <button type="submit" disabled={uploading} className={`${goldButton} px-6 py-3`}>{uploading ? "Uploading photos…" : editing ? "Save changes" : "Add product"}</button>
+          <button type="button" onClick={clearForms} className={`${plainButton} py-3`}>{editing ? "Cancel editing" : "Clear the form"}</button>
+          <span className="text-xs text-neutral-500">{editing ? "Your changes go live in the shop when you save." : "The product appears in the shop as soon as you add it."}</span>
+        </div>
       </form>}
 
       {view === "Discounts" && <>
